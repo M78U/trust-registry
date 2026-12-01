@@ -32,7 +32,7 @@ test("signing-first site keeps research targets distinct from released certifica
  assert.ok(html.includes("开放电子签署认证材料服务"));
  assert.ok(html.indexOf('id="seed"')<html.indexOf('id="catalog"'));
  assert.ok(html.includes('id="seed-search"')&&html.includes('id="seed-results"'));
- assert.ok(html.includes("尚未公开入库")&&html.includes('<strong>0</strong><span>已公开证书原件</span>'));
+ assert.ok(html.includes("未入库目标单独标识")&&html.includes('id="count-inventory"')&&html.includes('id="inventory-index"'));
  assert.ok(html.includes("https://siglens.m78u.com")&&html.includes('class="research-fold"')&&html.includes('href="#research"'));
  assert.ok(!html.includes('type="file"'));
 });
