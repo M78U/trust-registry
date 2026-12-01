@@ -1,5 +1,7 @@
 # Roadmap
 
+> **Historical implementation roadmap.** The current target development plan is [vNext roadmap](VNEXT-ROADMAP.md) and [product requirements](PRODUCT-REQUIREMENTS.md). Earlier phases below document existing work, not active expansion commitments.
+
 - [ ] Phase 0 — Bootstrap, architecture, governance, threat model, license, PR/CI settings (#2).
 - [ ] v0.1 — Inventory, bounded DER/PEM and SM2 parsing, SHA-256, provenance, schemas, trust policy and decisions, indexes, CLI, SDK, validation and synthetic tests (#3, #4). No unauthorized trust decisions.
 - [ ] v0.2 — SHECA first, SATL, CFCA, BJCA, GDCA; independently verify official sources, redistribution, certificate relations, usage and historical evidence (#5). Candidates only unless approved.
