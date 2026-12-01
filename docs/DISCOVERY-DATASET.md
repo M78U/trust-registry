@@ -111,3 +111,30 @@ The signed source revision is the clean commit used to build the envelope, not n
 In Cloudflare production build settings set DISCOVERY_PUBLICATION_REQUIRED=1 **after** first enrollment is merged. Build command stays npm run build, root web as previously configured; required mode rejects disabled or incomplete publication and prevents accidental preview/legacy deployment. No private signing key or secret in Cloudflare. Both policy and environment guard must be preserved. A successful build carries the exact latest.json to /v1/datasets/latest.json and exposes build-verified metadata/download on the website. No key published in the web artifact; Git public key is not a substitute for independent consumer pin provisioning. On expiry or mismatch the new build fails, but an existing deployment is not automatically removed; clients check expiry on each load, and operators must renew before expiry. Do not deploy the legacy TUF staging stream to the same live hostname without an explicit combined deployment migration. The ordinary Git build does not carry legacy TUF state.
 
 Before first deployment run npm test, npm run build with required mode, verify artifact SHA-256, then verify the deployed HTTPS endpoint and CLI fetch against the independently pinned production key. No current production artifact exists in this PR. This workflow deliberately uses the public Git repository as source of truth, without a DB or storage service.
+
+## Local release preparation command (recommended)
+
+Run this from an up-to-date clean checkout on your Mac with the repository's required Go and Node runtimes. Use a production key managed outside Git and not shared with Cloudflare. The tool never generates a key or pushes a commit. For first enrollment, generate the key locally only if you have not already created a dedicated publisher key; choose a new protected directory:
+
+```sh
+umask 077
+KEY_DIR="$HOME/.local/share/m78u-discovery-publisher"
+mkdir -m 700 "$KEY_DIR"  # must not already exist
+openssl genpkey -algorithm ED25519 -out "$KEY_DIR/publisher-private.pem"
+openssl pkey -in "$KEY_DIR/publisher-private.pem" -pubout -out "$KEY_DIR/publisher.pem"
+```
+
+Do not run the key generation again for renewal. Back up the private key securely outside the checkout. Verify public key identity via an independent channel for consumers. In an existing protected output parent directory, choose a new output directory name for each preparation:
+
+```sh
+node scripts/prepare-discovery-release.mjs \
+  --key="$KEY_DIR/publisher-private.pem" \
+  --public-key="$KEY_DIR/publisher.pem" \
+  --out="$KEY_DIR/release-1" --days=30
+```
+
+The tool requires key paths and output outside the checkout, private-key permissions excluding group/other on Unix, a new output directory, and a clean Git HEAD. It runs targeted native Go Discovery tests, compiles the CLI, runs the Web and release helper tests, and checks HEAD and cleanliness again. It uses the Go CLI to sign, verifies the new package with the independently supplied public key and (on renewal) a checkpoint obtained by verifying the previous committed package at its claimed creation time. That time is an evaluation input, not trusted historical evidence. Previous package validity at present is not required for renewal; previous signature and source schema must still validate. The old package need not match the new inventory, allowing normal CA additions under the same schema. If source-rule/schema changes make old packages incompatible, a reviewed migration is needed; this tool fails closed rather than resetting the sequence. The initial sequence is 1; later versions increment the last authenticated committed sequence. This is not an independent publisher release log: use a protected log and never sign competing packages for the same sequence.
+
+The existing Node validator independently compares the new Go-signed envelope with the current inventory and publication policy before writing only three public files (publisher.pem, latest.json, policy.json) to the requested new directory. No private key or checkpoint in that output. On a normal handled failure temporary files are removed; an interrupted process may leave a private scratch directory, which must not be submitted. No live fetch, push, PR, Cloudflare deploy or automatic renewal is performed. Output status LOCAL_DISCOVERY_RELEASE_PREPARED is not release success. The full locked validation suite remains separately required before first production release.
+
+After inspecting the successful output, copy those three public files into registry/discovery-publication/ on a new release branch, run `cd web && DISCOVERY_PUBLICATION_REQUIRED=1 npm run build`, check the exact artifact hash, and create a non-draft PR. Do not commit the key, scratch directory, test data or local checkpoints. For renewal choose a new output directory, reuse the same key pair, and repeat; the sequence is calculated rather than typed. After merging first enrollment, set DISCOVERY_PUBLICATION_REQUIRED=1 in the Cloudflare build settings and verify live fetch using an independently pinned production key. No production key or package is included in this change.
