@@ -9,6 +9,7 @@ from urllib.parse import urljoin
 
 from sheca_source_adapter import SOURCE, digest, project, unique_object, MAX_OBSERVATION
 from sheca_source_acceptance import baseline, DEFAULT_BASELINE, MAX_BASELINE, read_bounded
+from sheca_fingerprint_claims import compare_claims
 
 ENDPOINTS = DEFAULT_BASELINE.with_name("sheca-endpoints.json")
 # Direct links observed in the public repository listing, 2026-12-01 research
@@ -76,6 +77,7 @@ def plan(data, pin, baseline_data, endpoint_data):
         rows.append({"listingId": listing_id, "label": entry["label"],
                      "publishedSHA1": entry["publishedSHA1"],
                      "externalPublishedSHA256": published,
+                     "crossSourceFingerprintReview": compare_claims(listing_id, entry["label"], published),
                      "status": reason or "MANUAL_ACQUISITION_LEAD",
                      "officialDownloadURL": url if reason is None else None,
                      "archiveRoute": "LOCAL_ORIGINAL" if reason is None else None,
@@ -86,6 +88,7 @@ def plan(data, pin, baseline_data, endpoint_data):
             "baselineSHA256": digest(baseline_data), "endpointsSHA256": digest(endpoint_data),
             "exactDuplicateRows": projection["exactDuplicateRows"],
             "manualLeadCount": sum(r["status"] == "MANUAL_ACQUISITION_LEAD" for r in rows),
+            "auditNameDifferentSHA256Count": sum(r["crossSourceFingerprintReview"]["status"] == "AUDIT_NAME_MATCH_DIFFERENT_SHA256" for r in rows),
             "rows": rows, "fetchOperations": 0, "certificateIdentity": "NOT_ESTABLISHED",
             "sourceAuthentication": "NOT_ESTABLISHED", "trustStatus": "NOT_ESTABLISHED",
             "liveProfileAccepted": False}
