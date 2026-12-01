@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"sort"
+	"strings"
+	"time"
 
 	"github.com/M78U/trust-registry/pkg/registry"
 	"github.com/M78U/trust-registry/pkg/snapshot"
@@ -41,6 +43,12 @@ type BatchTarget struct {
 	NextAction string `json:"nextAction"`
 }
 
+type BatchPurposeDocument struct {
+	Kind string `json:"kind"`
+	SHA256 string `json:"sha256"`
+	ArtifactStatus string `json:"artifactStatus"`
+}
+
 type BatchTask struct {
 	Requirement Requirement `json:"requirement"`
 	DossierStatus string `json:"dossierStatus"`
@@ -50,6 +58,7 @@ type BatchTask struct {
 	PurposeDocumentStatus string `json:"purposeDocumentStatus,omitempty"`
 	PurposeManifestSHA256 string `json:"purposeManifestSHA256,omitempty"`
 	MatchedPurposeDocuments int `json:"matchedPurposeDocuments"`
+	PurposeDocuments []BatchPurposeDocument `json:"purposeDocuments,omitempty"`
 	SealSampleStatus string `json:"sealSampleStatus,omitempty"`
 }
 
@@ -68,6 +77,7 @@ type BatchReadinessReport struct {
 	SchemaVersion string `json:"schemaVersion"`
 	SnapshotSHA256 string `json:"snapshotSHA256"`
 	DossierSHA256 string `json:"dossierSHA256"`
+	EvaluationTime time.Time `json:"evaluationTime"`
 	FirstSHECATargets []BatchTarget `json:"firstShecaTargets"`
 	Certificates []BatchCertificate `json:"certificates"`
 	PolicyDisclosureTasks []BatchTask `json:"policyDisclosureTasks"`
@@ -102,6 +112,7 @@ func firstSHECATargets(w WorkspaceReport) ([]BatchTarget,error) {
 		if present[fp]{t.InventoryStatus="EXACT_FINGERPRINT_PRESENT";t.NextAction="VERIFY_PINNED_ORIGINAL_PROVENANCE"}
 		if a,ok:=archives[id];ok{
 			t.ArchiveStatus="PINNED_ARCHIVE_NOT_MATCHED_TO_TARGET_PROVENANCE"
+			if !present[fp]{t.NextAction="IMPORT_CHECKED_PINNED_ORIGINAL_IF_ELIGIBLE"}
 			for _,pid:=range a.MatchedProvenanceIDs{
 				if provenance[pid]==fp{t.ArchiveStatus="PINNED_ARCHIVE_MATCHED_TARGET_PROVENANCE";break}
 			}
@@ -161,7 +172,7 @@ func BatchReadiness(raw []byte,d Dossier,o BatchReadinessOptions)(BatchReadiness
 	av:=&workspaceArtifacts{dir:o.Workspace.EvidenceDir,statuses:map[string]string{}}
 	w,err:=workspaceWithArtifacts(raw,d,o.Workspace,sources.InspectArchived,av)
 	if err!=nil{return BatchReadinessReport{},err}
-	r:=BatchReadinessReport{SchemaVersion:"1",SnapshotSHA256:w.SnapshotSHA256,DossierSHA256:w.DossierSHA256,
+	r:=BatchReadinessReport{SchemaVersion:"1",SnapshotSHA256:w.SnapshotSHA256,DossierSHA256:w.DossierSHA256,EvaluationTime:w.EvaluationTime,
 		Certificates:[]BatchCertificate{},PolicyDisclosureTasks:[]BatchTask{},Progress:w.Progress,Status:"HUMAN_REVIEW_REQUIRED",TrustStatus:"NOT_ESTABLISHED"}
 	r.FirstSHECATargets,err=firstSHECATargets(w)
 	if err!=nil{return BatchReadinessReport{},err}
@@ -195,7 +206,7 @@ func BatchReadiness(raw []byte,d Dossier,o BatchReadinessOptions)(BatchReadiness
 	var env snapshot.Envelope
 	if err:=json.Unmarshal(raw,&env);err!=nil{return BatchReadinessReport{},err}
 	var inputs [][]byte
-	for _,f:=range env.Payload{if len(f.Path)>len("certificates/.der")&&len(f.Path)>=13&&f.Path[:13]=="certificates/"&&f.Path[len(f.Path)-4:]==".der"{inputs=append(inputs,f.Data)}}
+	for _,f:=range env.Payload{if strings.HasPrefix(f.Path,"certificates/")&&strings.HasSuffix(f.Path,".der"){inputs=append(inputs,f.Data)}}
 	nodes:=map[string]registry.GraphNode{}
 	if len(inputs)>0{
 		g,err:=registry.ResearchGraph(inputs)
@@ -216,7 +227,7 @@ func BatchReadiness(raw []byte,d Dossier,o BatchReadinessOptions)(BatchReadiness
 	}
 	for _,t:=range w.Tasks{
 		row:=batchTask(t)
-		if p,ok:=purposeByTask[t.Requirement.ID];ok{row.PurposeDocumentStatus=p.Status;row.PurposeManifestSHA256=p.ManifestSHA256;row.MatchedPurposeDocuments=p.MatchedDocuments}
+		if p,ok:=purposeByTask[t.Requirement.ID];ok{row.PurposeDocumentStatus=p.Status;row.PurposeManifestSHA256=p.ManifestSHA256;row.MatchedPurposeDocuments=p.MatchedDocuments;for _,doc:=range p.Documents{row.PurposeDocuments=append(row.PurposeDocuments,BatchPurposeDocument{Kind:doc.Document.Kind,SHA256:doc.Document.SHA256,ArtifactStatus:doc.ArtifactStatus})}}
 		if r.Sample!=nil&&r.Sample.Requirement.ID==t.Requirement.ID{row.SealSampleStatus=r.Sample.ScopeMatch}
 		if t.Requirement.Kind=="POLICY_DISCLOSURE"{r.PolicyDisclosureTasks=append(r.PolicyDisclosureTasks,row);continue}
 		i,ok:=byCert[t.Requirement.CertificateSHA256];if !ok{return BatchReadinessReport{},errors.New("review task certificate missing")}
