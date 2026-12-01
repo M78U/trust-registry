@@ -36,7 +36,7 @@ func writeDiscoveryFile(path string,raw []byte)error{
  return os.Link(name,path)
 }
 func runDiscoveryDataset(args []string,out io.Writer)error{
- if len(args)==0{return errors.New("usage: discovery-dataset build | verify")}
+ if len(args)==0{return errors.New("usage: discovery-dataset build | verify | install | load | paths")}
  flags:=flag.NewFlagSet("discovery-dataset "+args[0],flag.ContinueOnError)
  switch args[0]{
  case "build":
@@ -77,6 +77,8 @@ func runDiscoveryDataset(args []string,out io.Writer)error{
   _,report,err:=registry.AuthenticateDiscoveryDataset(raw,pub,now,previous,*bootstrap);if err!=nil{return err}
   if *nextPath!=""{next,err:=registry.DiscoveryCheckpointBytes(report.NextCheckpoint);if err!=nil{return err};if err:=writeDiscoveryFile(*nextPath,next);err!=nil{return err}}
   return json.NewEncoder(out).Encode(report)
+ case "install","load","paths":
+  return runDiscoveryDatasetState(args[0],args[1:],out)
  default:return errors.New("unknown discovery-dataset command")
  }
 }

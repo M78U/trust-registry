@@ -33,4 +33,15 @@ func TestDiscoveryDatasetCLI(t *testing.T){
  if err:=run(verify,&out);err==nil{t.Fatal("overwrote checkpoint")}
  if err:=run([]string{"discovery-dataset","verify","--public-key",pubPath,"--checkpoint",cp,"--at","2026-12-01T02:00:00Z",dest},&out);err!=nil{t.Fatal(err)}
  if err:=run([]string{"discovery-dataset","verify","--public-key",pubPath,"--at","2026-12-01T02:00:00Z",dest},&out);err==nil{t.Fatal("implicit bootstrap")}
+
+ state:=filepath.Join(dir,"state")
+ install:=[]string{"discovery-dataset","install","--state",state,"--public-key",pubPath,"--at","2026-12-01T01:00:00Z","--bootstrap",dest}
+ out.Reset();if err:=run(install,&out);err!=nil{t.Fatal(err)}
+ if !strings.Contains(out.String(),"\"status\":\"INSTALLED_DISCOVERY_DATASET\""){t.Fatal(out.String())}
+ if err:=run(install,&out);err==nil{t.Fatal("rebootstrap")}
+ out.Reset();if err:=run([]string{"discovery-dataset","load","--state",state,"--public-key",pubPath,"--at","2026-12-01T02:00:00Z"},&out);err!=nil{t.Fatal(err)}
+ if !strings.Contains(out.String(),"\"datasetAuthenticated\":true"){t.Fatal(out.String())}
+ if err:=run([]string{"discovery-dataset","load","--state",state,"--public-key",pubPath,"--at","2026-12-02T00:00:00Z"},&out);err==nil{t.Fatal("expired state")}
+ out.Reset();if err:=run([]string{"discovery-dataset","paths","--state",state,"--public-key",pubPath,"--at","2026-12-01T02:00:00Z","--fingerprint","a799d523843f9bc76b962fe6b0af634b17753a31ea9b28ec4f6862137a65577e"},&out);err!=nil{t.Fatal(err)}
+ if !strings.Contains(out.String(),"\"installation\"")||!strings.Contains(out.String(),"\"paths\""){t.Fatal(out.String())}
 }

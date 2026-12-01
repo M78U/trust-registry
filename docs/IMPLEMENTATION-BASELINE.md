@@ -30,3 +30,7 @@ Build exact DER Name SHA-256 and SKI indexes from public CA originals; derive ca
 ## Authenticated discovery dataset increment
 
 New separate Go Ed25519 signed dataset envelope binds exact public CA DER and source manifest, revision assertion, bounded sequence and UTC validity. Explicit independently pinned key and caller checkpoint; bootstrap has no rollback check, no auto-install or key rotation. Successful verification returns validated candidate inventory (including roots), DatasetAuthenticated true, NOT_ESTABLISHED and legacy ReleaseAuthenticated false. CLI build/verify and synthetic tests; native Go acceptance still required. Static Explorer remains unsigned; no deployment or CI change. Next: protected install state and signed static publication with independent key provisioning, then SigLens SDK integration. See [format and operating instructions](DISCOVERY-DATASET.md).
+
+## Persistent discovery dataset installation increment
+
+Separate local discovery state with explicit bootstrap, pinned key, immutable signed dataset/checkpoint records, cooperative lock, file sync + hard-link commit, directory sync status, bounded retention and fail-closed latest record loading. Old expired acceptance is rechecked at original acceptance time before a forward update. CLI discovery-dataset install/load/paths and Go consumer APIs; no remote fetch or production pin yet. Native Go acceptance required. Next: bounded signed dataset distribution and client fetch, then SigLens integration. See [operator instructions](DISCOVERY-DATASET.md).
