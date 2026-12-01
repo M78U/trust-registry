@@ -119,6 +119,14 @@ try{
  $("count-seed").textContent=DATA.seedTargets.filter(r=>!present.has(r.sha256)).length;
  $("count-inventory").textContent=present.size;
  if(DATA.discovery.sources.length)$("inventory-index").hidden=false;
+ const pub=DATA.publication;
+ if(pub){
+  const current=Date.now()>=Date.parse(pub.createdAt)&&Date.now()<Date.parse(pub.expiresAt);
+  $("dataset-status").textContent=current?"构建时发布签名校验通过 · 候选认证材料":"该已发布数据集不在当前有效期内，请勿作为当前版本安装";
+  $("dataset-metadata").textContent="Sequence "+pub.sequence+" · "+pub.certificateCount+" 张 CA · 有效至 "+pub.expiresAt+" · SHA-256 "+pub.sha256;
+  $("dataset-details").hidden=false;
+  $("dataset-download").hidden=!current;
+ }
  renderRelationships();
  $("seed-search").addEventListener("input",renderSeeds);renderSeeds();
  $("count-ca").textContent=DATA.certificates.length;$("count-hash").textContent=DATA.certificates.filter(r=>r.sha256Lead).length;$("count-satl").textContent=DATA.program.length;
