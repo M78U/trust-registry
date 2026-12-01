@@ -38,6 +38,7 @@ type DiscoveryInstallReport struct {
  Authentication DiscoveryDatasetReport `json:"authentication"`
  InstalledCheckpoint DiscoveryDatasetCheckpoint `json:"installedCheckpoint"`
  CleanupPending bool `json:"cleanupPending"`
+ CommitDurabilityStatus string `json:"commitDurabilityStatus"`
 }
 type discoveryStateEntry struct {
  sequence uint64
@@ -111,6 +112,18 @@ func commitDiscoveryInstalled(dir,lock string,rec discoveryInstalledRecord)error
  return os.Link(f.Name(),filepath.Join(dir,discoveryRecordName(rec.Checkpoint)))
 }
 
+// Confirm the new directory entry before removing older records. Some
+// filesystems/platforms do not support directory sync; in that case retain
+// older records and explicitly report durability unconfirmed.
+func discoveryCommitDurability(dir string,records []discoveryStateEntry)(bool,string){
+ f,err:=os.Open(dir)
+ if err!=nil{return true,"DIRECTORY_SYNC_UNCONFIRMED"}
+ err=f.Sync()
+ closeErr:=f.Close()
+ if err!=nil||closeErr!=nil{return true,"DIRECTORY_SYNC_UNCONFIRMED"}
+ return pruneDiscoveryRecords(dir,records),"DIRECTORY_SYNCED"
+}
+
 // Prune only older records after commit or successful authentication of the
 // current record. Never fall back to a prior record if the newest is invalid.
 // Cleanup errors do not roll back an accepted installation.
@@ -147,14 +160,16 @@ func InstallDiscoveryDataset(root string,raw []byte,o DiscoveryInstallOptions)(D
   }
   _,auth,err:=AuthenticateDiscoveryDataset(raw,o.Key,o.At,previous,o.Bootstrap);if err!=nil{return err}
   if previous!=nil&&auth.Sequence==previous.Sequence{
-   result=DiscoveryInstallReport{"ALREADY_INSTALLED",auth,*previous,pruneDiscoveryRecords(dir,records)}
+   pending,durability:=discoveryCommitDurability(dir,records)
+   result=DiscoveryInstallReport{"ALREADY_INSTALLED",auth,*previous,pending,durability}
    return nil
   }
   if len(records)>=maxDiscoveryStateEntries{return errors.New("discovery state full; inspect pending cleanup")}
   rec:=discoveryInstalledRecord{"1","INSTALLED_DISCOVERY_DATASET",auth.NextCheckpoint,raw}
   if err:=commitDiscoveryInstalled(dir,lock,rec);err!=nil{return err}
   records=append(records,discoveryStateEntry{auth.Sequence,discoveryRecordName(rec.Checkpoint)})
-  result=DiscoveryInstallReport{"INSTALLED_DISCOVERY_DATASET",auth,rec.Checkpoint,pruneDiscoveryRecords(dir,records)}
+  pending,durability:=discoveryCommitDurability(dir,records)
+  result=DiscoveryInstallReport{"INSTALLED_DISCOVERY_DATASET",auth,rec.Checkpoint,pending,durability}
   return nil
  })
  if err!=nil{return DiscoveryInstallReport{},err}
@@ -175,7 +190,7 @@ func LoadInstalledDiscoveryDataset(root string,key ed25519.PublicKey,at time.Tim
   rec,err:=readDiscoveryInstalled(dir,records[len(records)-1].name);if err!=nil{return err}
   v,auth,err:=authenticateDiscoveryInstalled(rec,key,at);if err!=nil{return err}
   inv=v
-  report=DiscoveryInstallReport{"LOADED_DISCOVERY_DATASET",auth,rec.Checkpoint,len(records)>discoveryRetainVersions}
+  report=DiscoveryInstallReport{"LOADED_DISCOVERY_DATASET",auth,rec.Checkpoint,len(records)>discoveryRetainVersions,"NOT_CHECKED_ON_LOAD"}
   return nil
  })
  if err!=nil{return nil,DiscoveryInstallReport{},err}
