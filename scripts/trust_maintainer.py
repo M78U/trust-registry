@@ -19,6 +19,7 @@ import trust_maintainer_alerts as alerts
 import trust_maintainer_webhook as webhook
 import trust_maintainer_health as health
 import trust_maintainer_pipeline as pipeline
+import trust_maintainer_submission as submission
 
 ERRORS = (ValueError, TypeError, KeyError, OSError, RecursionError)
 HEX = re.compile(r"[0-9a-f]{64}")
@@ -119,6 +120,12 @@ def parser():
     pr = commands.add_parser("pipeline-run", help="process bounded pending adjacent SHECA observations offline")
     pr.add_argument("--max-pairs", type=int, default=pipeline.MAX_PAIRS)
     commands.add_parser("pipeline-status", help="read pipeline checkpoint and backlog")
+    export = commands.add_parser("submission-export", help="export one committed source-review batch and original pair")
+    pair_args(export, pin=True)
+    export.add_argument("--out", required=True, type=Path)
+    inspect_submission = commands.add_parser("submission-inspect", help="verify a private portable package offline")
+    inspect_submission.add_argument("--sha256", required=True)
+    inspect_submission.add_argument("package", type=Path)
     job = commands.add_parser("schedule-plist", help="render daily macOS LaunchAgent XML; never install")
     job.add_argument("--hour", required=True, type=int)
     job.add_argument("--minute", required=True, type=int)
@@ -177,6 +184,17 @@ def parser():
 def execute(args):
     op = args.operation
     root = args.workspace
+    if op == "submission-export":
+        if root is None:
+            raise ValueError("explicit --workspace path required before subcommand")
+        with workspace.check_update_lock(root):
+            workspace.read_config(root)
+            return submission.export(root, args.previous, args.previous_sha256, args.current,
+                                     args.current_sha256, args.batch_sha256, args.out), 0
+    if op == "submission-inspect":
+        if root is not None:
+            raise ValueError("submission inspection does not require a workspace")
+        return submission.inspect_file(args.package, args.sha256), 0
     if op in ("pipeline-init", "pipeline-run", "pipeline-status"):
         if root is None:
             raise ValueError("explicit --workspace path required before subcommand")
