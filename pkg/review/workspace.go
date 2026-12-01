@@ -166,6 +166,12 @@ func Workspace(raw []byte,d Dossier,o WorkspaceOptions)(WorkspaceReport,error){
  return workspace(raw,d,o,sources.InspectArchived)
 }
 func workspace(raw []byte,d Dossier,o WorkspaceOptions,inspect inspectArchiveFunc)(WorkspaceReport,error){
+ av:=&workspaceArtifacts{dir:o.EvidenceDir,statuses:map[string]string{}}
+ return workspaceWithArtifacts(raw,d,o,inspect,av)
+}
+
+// The caller owns one bounded artifact cache for this diagnostic run.
+func workspaceWithArtifacts(raw []byte,d Dossier,o WorkspaceOptions,inspect inspectArchiveFunc,av *workspaceArtifacts)(WorkspaceReport,error){
  if !validTime(o.At)||!hashPattern.MatchString(o.SnapshotSHA256)||len(raw)==0||len(raw)>snapshot.MaxEnvelopeBytes||digest(raw)!=o.SnapshotSHA256{return WorkspaceReport{},errors.New("exact independent snapshot pin and UTC evaluation time required")}
  tasks,sr,err:=requirements(raw);if err!=nil{return WorkspaceReport{},err}
  if o.At.Before(sr.Manifest.CreatedAt)||!o.At.Before(sr.Manifest.ExpiresAt){return WorkspaceReport{},errors.New("snapshot outside declared validity window")}
@@ -237,7 +243,6 @@ func workspace(raw []byte,d Dossier,o WorkspaceOptions,inspect inspectArchiveFun
   result.Bundles=append(result.Bundles,link)
  }
  for _,v:=range result.Provenance{if len(v.Archives)==0&&len(v.BundlePlanSHA256s)==0{result.MissingArchiveRecords++}}
- av:=workspaceArtifacts{dir:o.EvidenceDir,statuses:map[string]string{}}
  identityReviewers:=map[string]map[string]bool{}
  for _,t:=range tasks{
   v:=rows[t.ID]
