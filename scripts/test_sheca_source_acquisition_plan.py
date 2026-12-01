@@ -40,6 +40,14 @@ class OfficialAcquisitionPlanTest(unittest.TestCase):
         self.assertEqual(r["fetchOperations"], 0)
         self.assertEqual(r["trustStatus"], "NOT_ESTABLISHED")
         self.assertFalse(r["liveProfileAccepted"])
+        self.assertEqual(r["auditNameDifferentSHA256Count"], 2)
+        self.assertEqual({x["listingId"]: x["crossSourceFingerprintReview"]["status"] for x in r["rows"]}, {
+            "uca-global-g2": "AUDIT_MATCH_AND_ADDITIONAL_NAME_VARIANT",
+            "uca-sm2": "AUDIT_NAME_MATCH_DIFFERENT_SHA256",
+            "unitrust-global-r3": "AUDIT_NAME_MATCH_DIFFERENT_SHA256"})
+        for row in r["rows"]:
+            self.assertEqual(row["crossSourceFingerprintReview"]["existingAcquisitionSHA256"], row["externalPublishedSHA256"]["fingerprint"])
+            self.assertTrue(row["crossSourceFingerprintReview"]["reviewRequired"])
 
     def test_missing_ambiguous_and_changed_fields(self):
         r = self.check(self.page(omit="uca-global-g2", duplicate="unitrust-global-r3"))
