@@ -459,3 +459,82 @@ python3 -B scripts/validate-maintainer-offline.py --consumer "$scratch/consumer"
 ```
 
 Expected status OFFLINE_MAINTAINER_WORKFLOW_PASSED; liveProfileAccepted false. This is a developer gate only, not a Homebrew dependency. No production dataset or trust claims follow from synthetic acceptance. Go 1.26 native builds and full checkout tests were not run in the implementation container (GitHub DNS unavailable, Go 1.23.2); real page and macOS schedule acceptance also remain outstanding.
+
+
+## Stage 19: bounded incremental review pipeline (Phase 4.1)
+
+Maintainer runs as an autonomous local background job, not a server or a
+cloud-managed worker. No inbound listener, registration, heartbeat, central
+task coordinator, remote task execution, tunnel, or Cloudflare binding is
+needed. Use the existing local workspace, scheduled collector, Go observation
+index and Python semantic review modules.
+
+After a real SHECA capture and operator inspection, independently retain the
+first indexed HTTPS_RESPONSE observation digest. Initialize once:
+
+```sh
+python3 -B scripts/trust_maintainer.py --workspace "$HOME/trust-maintainer" \
+  pipeline-init --baseline-sha256 FIRST_OBSERVATION_PIN
+python3 -B scripts/trust_maintainer.py --workspace "$HOME/trust-maintainer" pipeline-status
+python3 -B scripts/trust_maintainer.py --workspace "$HOME/trust-maintainer" pipeline-run --max-pairs 4
+```
+
+Initialization requires the first indexed observation, not the most recent,
+and validates its original and parser profile. It does not overwrite an
+existing checkpoint or establish live source acceptance. No LOCAL_INPUT stream
+is eligible for automatic processing. The first observation is a baseline,
+not an automatically reviewed certificate catalog. Subsequent pairs are
+processed in order, not just the most recent pair. The prefix digest detects
+index truncation or changed historical receipts relative to the local cursor.
+It is not an externally protected rollback checkpoint.
+
+Each pass reads one bounded Go history result using the configured pinned
+executable and rechecks the relevant original bytes against their indexed
+digests, source, mode, time, body length and digest. A maximum of four adjacent
+pairs are processed per pass; unchanged pairs with no tasks advance without
+creating empty batches. Existing ambiguity and raw-body review rules remain.
+Automatically derived local pins are explicitly not independent approvals.
+No discovered links are fetched by this pipeline. No inventory or policy
+changes, authenticated reviewer decisions or publication are performed.
+
+When a pair has review tasks, commit its exact deterministic batch, then refresh
+the advisory index, then advance the local checkpoint with atomic replacement.
+A crash between these boundaries replays the same pair and reuses its exact
+batch; a conflicting batch, malformed original, invalid parser profile,
+changed prefix or capacity limit requires investigation, never a silent skip.
+Do not remove locks, reset the checkpoint, delete evidence, or discard an
+index to bypass errors. Protect and back up the whole private workspace;
+cooperative locks and atomic file replacement do not provide full
+power-loss durability or protection against malicious local changes.
+Stop older or direct writers when running this workflow.
+
+Only after live-source and local acceptance, explicitly enable the optional
+post-collection stage in the existing LaunchAgent:
+
+```sh
+python3 -B scripts/trust_maintainer.py --workspace "$HOME/trust-maintainer" \
+  scheduled-check --process-pipeline
+python3 -B scripts/trust_maintainer.py --workspace "$HOME/trust-maintainer" \
+  schedule-plist --hour 9 --minute 15 --process-pipeline
+```
+
+Review and install the generated plist using the existing stage 14 procedure.
+Without --process-pipeline, scheduling behavior is unchanged. An incomplete
+collection pass may still process already committed observation backlog.
+Collection and pipeline use separate lock acquisitions; each validates its
+own inputs. Pipeline failure returns a nonzero scheduled exit status without
+rolling back collection. The local checkpoint and bounded latest pipeline run
+receipt provide status/backlog inspection; failures before a pair is processed
+or before receipt commit may leave the previous receipt stale. The existing
+collection receipt and webhook remain collection-oriented, not an external
+pipeline heartbeat. The operator must check scheduler status and
+pipeline-status separately.
+
+The existing 512 observation, 64 indexed batch, 4096 indexed task and 512
+tasks per batch limits still apply; reviewed archival/retention is a subsequent
+operational requirement, not automatic deletion. At most one latest pipeline
+receipt and one current cursor are retained. There is no central coordinator,
+new dependency, cloud cost or network operation in the processing stage.
+Synthetic tests cover backlog, unchanged pairs, replay after partial commit,
+prefix tampering, parser failure and opt-in scheduling. Native local and
+real-source acceptance remain required.

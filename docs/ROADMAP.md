@@ -184,3 +184,39 @@ Master: #1. International research (AATL, EU trusted lists) follows China source
 - v0.2 private electronic-seal sample scope cross-check: pinned SigLens unified PDF/OFD summary and local original bytes, exact signer/maker role and CA path-position comparison against an existing purpose-evidence task. Diagnostic only, no document or path verification, sample acquisition, automatic approval or trust. See [sample scope check](SEAL-SAMPLE-SCOPE-CHECK.md).
 
 - v0.2 first CA batch review readiness: source-only tagged diagnostic preserves all three initial exact-fingerprint SHECA targets even with empty inventory, groups exact snapshot CA review tasks, checks pinned original provenance, graph evidence, optional purpose manifests and one explicit seal sample with a shared bounded private artifact cache. No automatic approval, release or production trust; actual acquisition and human review remain open. See [first batch readiness](FIRST-CA-BATCH-READINESS.md).
+
+
+## Phase 4 — standalone maintainer automation and human authorization
+
+The owner clarified that automatic maintenance nodes are autonomous local
+background jobs, not inbound services and not remotely scheduled workers.
+The execution plane uses the existing local scheduler, private workspace,
+bounded jobs and resumable checkpoints. No mandatory cloud coordinator,
+node registration, heartbeat, task leasing, remote execution API, inbound
+listener, tunnel, or central synchronization service. Optional outbound
+notifications do not control execution. Multiple independently operated
+research environments, if needed, can exchange explicitly reviewed
+evidence artifacts; do not assume a distributed worker pool.
+
+- Stage 19: local incremental SHECA HTTPS observation-to-review pipeline:
+  explicit first-observation pin, exact processed-prefix checkpoint, bounded
+  adjacent pair processing, deterministic batch commit then advisory index
+  refresh then cursor advance, resumable replay and explicit scheduler opt-in.
+  See [source monitoring](SOURCE-MONITOR.md#stage-19-bounded-incremental-review-pipeline-phase-41).
+- Next: local bounded acquisition planning and execution for exact independently
+  pinned certificate leads; preserve ambiguous/unpinned leads as research tasks.
+  Connect original acquisition, technical analysis and candidate changes without
+  automatic trust grants; review storage capacity and recovery before expanding
+  to other adapters.
+- Human maintenance interface: reuse existing deployment identity/access
+  capabilities where appropriate (for example Cloudflare Access for a future
+  protected human console). Keep role/scope enforcement in the application and
+  formal evidence review/release signatures independent. No custom login/IdP
+  service or new mandatory infrastructure. Machine authentication is needed
+  only for a future explicitly protected outbound submission interface.
+- Reuse existing independent pinned review keys, threshold approvals and TUF
+  role separation; evaluate rotation/revocation and identity binding without
+  replacing the current release gate or treating access login as trust approval.
+
+Real CA acquisition, source/rights/purpose review and current-revision locked
+acceptance remain separate P0 gates. Do not introduce automatic publication.
