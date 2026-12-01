@@ -4,10 +4,12 @@ package main
 
 import "io"
 
-const monitorUsage = " | monitor-list | monitor-fetch | monitor-local | monitor-diff | monitor-add | monitor-history | monitor-verify | monitor-plan | monitor-run | monitor-compare-certificates | monitor-satl-plan | monitor-satl-match | monitor-purpose-evidence | monitor-seal-sample | monitor-batch-readiness"
+const monitorUsage = " | monitor-list | monitor-fetch | monitor-local | monitor-diff | monitor-add | monitor-history | monitor-verify | monitor-plan | monitor-run | monitor-compare-certificates | monitor-satl-plan | monitor-satl-match | monitor-purpose-evidence | monitor-seal-sample | monitor-batch-readiness | monitor-submission-export | monitor-submission-inspect"
 
 func dispatchMonitor(args []string, out io.Writer) (bool, error) {
 	switch args[0] {
+	case "monitor-submission-export", "monitor-submission-inspect":
+		return true, runMonitorSubmission(args, out)
 	case "monitor-batch-readiness":
 		return true, runMonitorBatchReadiness(args[1:], out)
 	case "monitor-seal-sample":
