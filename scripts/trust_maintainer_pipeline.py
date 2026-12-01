@@ -15,6 +15,8 @@ import trust_maintainer_workspace as workspace
 import trust_maintainer_schedule as schedule
 
 STATE = "sheca-pipeline.json"
+LAST = "last-pipeline-run.json"
+MAX_REPORT = 32768
 MAX_STATE = 8192
 MAX_HISTORY = 512
 MAX_HISTORY_BYTES = 1 << 20
@@ -60,24 +62,35 @@ def load(root):
     return s
 
 
-def save(root, state, create=False):
-    validate_state(state)
-    raw = canonical(state)
-    if len(raw) > MAX_STATE:
-        raise ValueError("pipeline checkpoint size limit")
-    fd, name = tempfile.mkstemp(prefix=".pipeline-pending-", dir=root)
+def write_private(root, name, value, limit, create=False):
+    raw = canonical(value)
+    if len(raw) > limit:
+        raise ValueError("pipeline output size limit")
+    fd, temp = tempfile.mkstemp(prefix=".pipeline-pending-", dir=root)
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(raw)
             f.flush()
             os.fsync(f.fileno())
         if create:
-            os.link(name, root / STATE)
+            os.link(temp, root / name)
         else:
-            os.replace(name, root / STATE)
+            os.replace(temp, root / name)
     finally:
-        if os.path.exists(name):
-            os.unlink(name)
+        if os.path.exists(temp):
+            os.unlink(temp)
+
+
+def save(root, state, create=False):
+    validate_state(state)
+    write_private(root, STATE, state, MAX_STATE, create)
+
+
+def finish(root, state, count, pairs, status, code):
+    value = report(state, count, pairs, status)
+    value["finishedAt"] = schedule.now()
+    write_private(root, LAST, value, MAX_REPORT)
+    return value, code
 
 
 def history(root, config):
@@ -183,7 +196,25 @@ def status(root):
         s = load(root)
         rows = history(root, workspace.read_config(root))
         verify_prefix(rows, s, schedule.now())
-        return report(s, len(rows), [], "PIPELINE_STATUS")
+        value = report(s, len(rows), [], "PIPELINE_STATUS")
+        try:
+            raw = read_private(root / LAST, MAX_REPORT)
+        except FileNotFoundError:
+            value["lastRun"] = None
+        else:
+            last = json.loads(raw, object_pairs_hook=unique_object)
+            if (not isinstance(last, dict) or canonical(last) != raw or last.get("schemaVersion") != "1"
+                    or last.get("trustStatus") != "NOT_ESTABLISHED" or last.get("releaseAuthorized") is not False
+                    or last.get("status") not in ("PIPELINE_BLOCKED", "PIPELINE_CAUGHT_UP", "PIPELINE_BACKLOG_REMAINS")
+                    or not isinstance(last.get("checkpoint"), dict)):
+                raise ValueError("invalid last pipeline receipt")
+            validate_state(last["checkpoint"])
+            if digest(canonical(last["checkpoint"])) != last.get("checkpointSHA256"):
+                raise ValueError("invalid last pipeline receipt checkpoint digest")
+            utc(last["finishedAt"])
+            value["lastRun"] = {"status": last["status"], "finishedAt": last["finishedAt"],
+                                "checkpointMatched": last["checkpointSHA256"] == value["checkpointSHA256"]}
+        return value
 
 
 def run(root, max_pairs=MAX_PAIRS):
@@ -232,6 +263,6 @@ def run(root, max_pairs=MAX_PAIRS):
             except (ValueError, TypeError, KeyError, OSError, RecursionError):
                 row["recovery"] = "INSPECT_LOCAL_STATE_THEN_REPLAY_SAME_PAIR"
                 pairs.append(row)
-                return report(s, len(rows), pairs, "PIPELINE_BLOCKED"), 1
-        return report(s, len(rows), pairs, "PIPELINE_BACKLOG_REMAINS" if s["processedCount"] < len(rows)
-                      else "PIPELINE_CAUGHT_UP"), 0
+                return finish(root, s, len(rows), pairs, "PIPELINE_BLOCKED", 1)
+        return finish(root, s, len(rows), pairs, "PIPELINE_BACKLOG_REMAINS" if s["processedCount"] < len(rows)
+                      else "PIPELINE_CAUGHT_UP", 0)
