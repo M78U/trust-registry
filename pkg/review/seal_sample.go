@@ -291,13 +291,22 @@ func CheckSealSample(raw, manifest, summary, document []byte, o SealSampleOption
 	if err != nil {
 		return SealSampleReport{}, err
 	}
+	return inspectSealSample(s, e, p, o)
+}
+
+// Reuse the already validated purpose evidence for the same snapshot and time.
+// The selected summary must have passed selectSealSample and document pin checks.
+func inspectSealSample(s sampleSummary, e sampleEntry, p PurposeEvidenceReport, o SealSampleOptions) (SealSampleReport, error) {
+	if p.SnapshotSHA256 != o.SnapshotSHA256 || p.ManifestSHA256 != o.ManifestSHA256 || !p.EvaluationTime.Equal(o.At) {
+		return SealSampleReport{}, errors.New("sample purpose evidence binding mismatch")
+	}
 	if (o.Role == "SIGNER" && p.Requirement.Purpose != "electronic-seal-signing") ||
 		(o.Role == "MAKER" && p.Requirement.Purpose != "seal-maker") {
 		return SealSampleReport{}, errors.New("selected sample role must match the exact policy purpose")
 	}
 	r := SealSampleReport{
 		SchemaVersion:"1", SnapshotSHA256:o.SnapshotSHA256, ManifestSHA256:o.ManifestSHA256,
-		SummarySHA256:o.SummarySHA256, DocumentSHA256:o.DocumentSHA256, DocumentSize:int64(len(document)),
+		SummarySHA256:o.SummarySHA256, DocumentSHA256:o.DocumentSHA256, DocumentSize:s.SizeBytes,
 		Format:s.Format, Operation:s.Operation, DocumentIndex:o.DocumentIndex, EntryIndex:o.EntryIndex, Role:o.Role,
 		Requirement:p.Requirement, EvaluationTime:o.At, ReportedCoreStatus:e.CoreStatus,
 		ReportedPathStatus:"NOT_CHECKED", ReportedChain:[]string{}, ScopeMatch:"REPORTED_CORE_NOT_PASSED",
