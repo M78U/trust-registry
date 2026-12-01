@@ -4,10 +4,12 @@ package main
 
 import "io"
 
-const monitorUsage = " | monitor-list | monitor-fetch | monitor-local | monitor-diff | monitor-add | monitor-history | monitor-verify | monitor-plan | monitor-run | monitor-compare-certificates | monitor-satl-plan | monitor-satl-match"
+const monitorUsage = " | monitor-list | monitor-fetch | monitor-local | monitor-diff | monitor-add | monitor-history | monitor-verify | monitor-plan | monitor-run | monitor-compare-certificates | monitor-satl-plan | monitor-satl-match | monitor-purpose-evidence"
 
 func dispatchMonitor(args []string, out io.Writer) (bool, error) {
 	switch args[0] {
+	case "monitor-purpose-evidence":
+		return true, runMonitorPurposeEvidence(args[1:], out)
 	case "monitor-satl-plan", "monitor-satl-match":
 		return true, runMonitorSATL(args, out)
 	case "monitor-compare-certificates":
