@@ -42,3 +42,7 @@ Fixed HTTPS GET for signed dataset, bounded transport and no redirect, post-down
 ## Git-native discovery publication increment
 
 Normal Node builds load a committed publication policy (initially disabled), exact public Ed25519 PEM and signed envelope after enrollment. Verify signature, key ID, sequence floor, validity, canonical shape and exact manifest/DER match before clearing dist. Required production env guard rejects disabled or legacy build. Signed source revision may precede artifact-only commits; no need to re-sign unchanged inventory for web-only changes. Emit one static signed file and build-validated website metadata. No live production key, artifact or deployment yet. Native Go acceptance and real enrollment remain next; then SigLens and collector/feedback. See DISCOVERY-DATASET.md.
+
+## Local first-release preparation increment
+
+Operator command scripts/prepare-discovery-release.mjs uses a protected external key and output directory, clean Git revision, native targeted Go tests and CLI build, Web/helper tests, authenticated previous sequence and existing Go/Node validators. Emits only public publication files; no production key or remote mutation. Native Go acceptance and first real enrollment remain operator steps. Future source-rule compatibility migration must preserve authenticated old sequence; no reset. Next: SigLens consumer integration and collection/feedback.
