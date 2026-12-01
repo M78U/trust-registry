@@ -43,15 +43,18 @@ func TestDiscoveryInstalledLifecycle(t *testing.T){
  if _,err:=InstallDiscoveryDataset(root,bad,next);err==nil{t.Fatal("bad update")}
  if _,r,err:=LoadInstalledDiscoveryDataset(root,pub,later);err!=nil||r.InstalledCheckpoint.Sequence!=2{t.Fatal("failed update changed state",err)}
  same,err:=InstallDiscoveryDataset(root,two,next);if err!=nil||same.Status!="ALREADY_INSTALLED"||same.InstalledCheckpoint!=second.InstalledCheckpoint{t.Fatal("idempotence",err)}
- if _,err:=InstallDiscoveryDataset(root,three,next);err!=nil{t.Fatal(err)}
- files,err:=os.ReadDir(root);if err!=nil||len(files)!=2{t.Fatal("retention",err)}
- if _,err:=os.Stat(filepath.Join(root,discoveryRecordName(first.InstalledCheckpoint)));!os.IsNotExist(err){t.Fatal("old version retained")}
+ third,err:=InstallDiscoveryDataset(root,three,next);if err!=nil{t.Fatal(err)}
+ files,err:=os.ReadDir(root);if err!=nil{t.Fatal(err)}
+ if third.CommitDurabilityStatus=="DIRECTORY_SYNCED"&&!third.CleanupPending{
+  if len(files)!=2{t.Fatal("retention")}
+  if _,err:=os.Stat(filepath.Join(root,discoveryRecordName(first.InstalledCheckpoint)));!os.IsNotExist(err){t.Fatal("old version retained")}
+ }else if !third.CleanupPending||len(files)<2{t.Fatal("unsafe cleanup after uncertain durability")}
  if _,_,err:=LoadInstalledDiscoveryDataset(root,pub,later.Add(-time.Second));err==nil{t.Fatal("clock rollback")}
  if err:=os.Mkdir(filepath.Join(root,".lock"),0700);err!=nil{t.Fatal(err)}
  if _,_,err:=LoadInstalledDiscoveryDataset(root,pub,later);err==nil{t.Fatal("concurrent access allowed")}
  if err:=os.Remove(filepath.Join(root,".lock"));err!=nil{t.Fatal(err)}
  // Corrupt newest: an older valid record must never be used as fallback.
- if err:=os.WriteFile(filepath.Join(root,files[1].Name()),[]byte("corrupt"),0600);err!=nil{t.Fatal(err)}
+ if err:=os.WriteFile(filepath.Join(root,discoveryRecordName(third.InstalledCheckpoint)),[]byte("corrupt"),0600);err!=nil{t.Fatal(err)}
  if v,_,err:=LoadInstalledDiscoveryDataset(root,pub,later);err==nil||v!=nil{t.Fatal("fell back after corruption")}
  if _,err:=InstallDiscoveryDataset(root,three,next);err==nil{t.Fatal("update bypassed corrupt checkpoint")}
 }
