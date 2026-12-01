@@ -25,3 +25,7 @@ Use wrangler.jsonc with assets.directory pointing to generated web/dist and the 
 Separate Explorer deployment credentials from release signing credentials. Workers never holds release signing keys; site deployments cannot approve trust, alter signed snapshots or bootstrap SDK release roots. No user documents or private keys are uploaded. Apply restrictive CSP and safe rendering of certificate metadata; no third-party analytics by default. Use canonical approved SVG product assets from M78U/brand-assets, copied at a reviewed revision with explicit permission; no private-repo credentials in browser assets. Do not deploy a production Explorer or trust dataset before v0.3 distribution safety gate.
 
 References: https://developers.cloudflare.com/workers/static-assets/ ; https://developers.cloudflare.com/workers/platform/limits/ ; https://developers.cloudflare.com/r2/buckets/public-buckets/
+
+## Revised product boundary
+
+The [source-driven product requirements](PRODUCT-REQUIREMENTS.md) and [lightweight cloud management design](CLOUD-REGISTRY-MANAGEMENT.md) supersede earlier planned human-review workflow architecture. Local autonomous collectors submit observed data; the target cloud system validates source-specific rules and automatically manages releases. Preserve public static delivery and independently authenticated scoped trust. Existing reviewed-mode security checks remain active; automatic source-rule release and consumer migration are not implemented.
