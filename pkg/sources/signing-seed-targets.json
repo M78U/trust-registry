@@ -1,0 +1,73 @@
+{
+  "schemaVersion": "1",
+  "kind": "SIGNING_CA_SEED_TARGETS",
+  "trustStatus": "NOT_ESTABLISHED",
+  "entries": [
+    {
+      "id": "nrcac-rootca",
+      "label": "NRCAC ROOTCA",
+      "role": "ROOT",
+      "algorithm": "SM2",
+      "sha256": "9c28d3847414bfff1a5749e7e2381146f82842083e8c592e16a612d04a5ba8cd",
+      "parentId": null,
+      "observation": "PUBLIC_TECHNICAL_SAMPLE",
+      "purpose": "DOCUMENT_SEAL",
+      "redistributionStatus": "NOT_REVIEWED"
+    },
+    {
+      "id": "sheca-sm2",
+      "label": "SHECA SM2",
+      "role": "INTERMEDIATE",
+      "algorithm": "SM2",
+      "sha256": "d03f82e2dcfb65f883d9b549bd57989656a127246c1582979ce6bcb1f9aa1181",
+      "parentId": "nrcac-rootca",
+      "observation": "AIA_HTTP",
+      "purpose": "DOCUMENT_SEAL",
+      "redistributionStatus": "NOT_REVIEWED"
+    },
+    {
+      "id": "uca-rapid-root",
+      "label": "UCA Rapid Root",
+      "role": "ROOT",
+      "algorithm": "RSA",
+      "sha256": "d459ac76fb99d2fd5b9a27de9168010c4ddaefa4d2299a1d1688b5d026b32aaf",
+      "parentId": null,
+      "observation": "EMBEDDED_PUBLIC_CA_CANDIDATE",
+      "purpose": "DOCUMENT_SIGNATURE",
+      "redistributionStatus": "NOT_REVIEWED"
+    },
+    {
+      "id": "sheca-rapid",
+      "label": "SHECA Rapid",
+      "role": "INTERMEDIATE",
+      "algorithm": "RSA",
+      "sha256": "a799d523843f9bc76b962fe6b0af634b17753a31ea9b28ec4f6862137a65577e",
+      "parentId": "uca-rapid-root",
+      "observation": "EMBEDDED_PUBLIC_CA_CANDIDATE",
+      "purpose": "DOCUMENT_SIGNATURE",
+      "redistributionStatus": "NOT_REVIEWED"
+    },
+    {
+      "id": "uca-root-g2",
+      "label": "UCA Root G2",
+      "role": "ROOT",
+      "algorithm": "RSA",
+      "sha256": "a07919a6391bcd6e15fb33a41b43a938ef3d19cf54f0198ec29d02364bc5a0ec",
+      "parentId": null,
+      "observation": "AIA_HTTP",
+      "purpose": "TIMESTAMP",
+      "redistributionStatus": "NOT_REVIEWED"
+    },
+    {
+      "id": "sheca-g2",
+      "label": "SHECA G2",
+      "role": "INTERMEDIATE",
+      "algorithm": "RSA",
+      "sha256": "23434a3078adbe51df267504f5655107ed1aa4e555d3df21f479f1b4e4610a08",
+      "parentId": "uca-root-g2",
+      "observation": "AIA_HTTP",
+      "purpose": "TIMESTAMP",
+      "redistributionStatus": "NOT_REVIEWED"
+    }
+  ]
+}

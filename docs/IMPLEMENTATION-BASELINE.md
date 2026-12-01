@@ -1,0 +1,16 @@
+# Implementation baseline after #113
+
+Inspected main at 21640751437a333fb8d090e5c254232d6dabbc86. #113 merged, #112 closed unmerged. Phase 0 done; implementation starts with public website and seed research metadata, then actual inventory. No changes to old strict trust release channels.
+
+| Order | Existing code / gap | Next implementation / acceptance |
+|---|---|---|
+| 1 | web/scripts/build.mjs, projection.mjs, src/app.js/graph.js: dependency-free Node static projection of 4 CA research catalogs and SATL leads, not inventory | Reframe site around signing chain materials; separate exact seed targets from unverified research catalog; preserve palette, logo, CLI links and CSP; no DER or fake trust claims |
+| 2 | registry/README.md only; pkg/registry/store.go, certificate.go, certificate_bundle.go, provenance.go: existing DER inventory; HTTPS-only asserted provenance, no reviewed rights | Six seed originals, official corroboration/redistribution and explicit HTTP provenance migration; public Git import only eligible material; validate bytes and references; source-specific acquisition tests |
+| 3 | pkg/registry/discovery.go, graph.go, index.go, path_validation.go: existing direct issuer matching/path graph; 2048 nodes/256 paths; distinguish full path validation | Reuse; test actual RSA/SM2 edges and unsupported/critical extension cases; explicit gap diagnostics; preserve historical/multi-path candidates; benchmark bounds before expanding |
+| 4 | pkg/snapshot/consumer.go CandidateBundle deliberately excludes self-issued CA; existing strict TUF/approval | New discovery-only bundle including root candidates (no implicit anchor), static indexes, manifest and separate install state. Do not widen old API semantics or bypass approval. Go SDK/CLI and independent consumer tests |
+| 5 | pkg/sources monitor/acquisition/archive and scripts local maintenance | Reuse bounded collection, config source registry, conditional updates, data-only Git commits; no old #112 envelope/cloud management |
+| 6 | Missing issuer feedback design only | CLI/SDK opt-in gap reporter then issues-only Worker gateway with abuse tests; later scheduled Action; static reads unchanged |
+| 7 | pkg/revocation/{crl,ocsp,store}.go, pkg/validation/revocation_path.go: existing bounded local evidence primitives | Start collecting permitted CA-level CRLs early; public original/evidence archive and scope/history/coverage query; no blanket status GOOD, private OCSP remains local |
+| 8 | SigLens independent consumer, existing integration issue #23 | Trial after inventory + resolver; offline real samples locally; third-party example, measured coverage/maintenance and recovery |
+
+Current site is plain JS/CSS and Node >=20, no dependency-based front-end rebuild needed. Existing CSP connect-src none remains for this static phase; future read/report routes require deliberate CSP/privacy review. Current runtime and release behavior preserved. No CI workflow changes. Node web tests and build gate; Go 1.26 locked validation before release. Current seed metadata is not a publication gate bypass.
