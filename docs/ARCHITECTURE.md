@@ -1,5 +1,7 @@
 # Architecture
 
+> **vNext scope:** [product requirements](PRODUCT-REQUIREMENTS.md) and [target architecture](VNEXT-ARCHITECTURE.md) supersede the earlier product direction. The material below documents existing implementation/security contracts, which remain operative until explicit compatible migration. New discovery distribution is separate from strict authorized trust releases; no silent downgrade. See [missing issuer feedback](MISSING-ISSUER-FEEDBACK.md).
+
 Official CA repositories, signed lists and public sources -> bounded offline import -> content-addressed DER inventory and independent provenance -> scoped trust policies and append-only decisions -> validated deterministic snapshot -> authenticated distribution -> offline SDK and Explorer.
 
 ## Boundaries
