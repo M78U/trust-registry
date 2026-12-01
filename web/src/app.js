@@ -47,10 +47,14 @@ function renderSeeds(){
     field(dl,"CA 序列号",el("code",r.serialNumber));
     field(dl,"有效期 (UTC)",r.notBefore+" — "+r.notAfter);
     field(dl,"官方目录 SHA-1",el("code",r.publisherSHA1));
-    field(dl,"原件来源",r.origin==="AIA_HTTP"?"用户报告 HTTP 来源："+r.originURL:"签署容器中提取的公共 CA");
-    field(dl,"来源证据",link("SHECA 官方目录",DATA.discovery.source.catalogURL));
-    field(dl,"再分发依据",link("CPS v3.8.2 §9.17",DATA.discovery.source.policyURL));
-    field(dl,"身份核对","本地 SHA-256 与官方目录 SHA-1；直接官方 DER 比对待完成");
+    const source=DATA.discovery.sources.find(s=>s.id===r.sourceId);
+    if(!source)throw new Error("missing source");
+    const national=source.id==="bjca-national-root-bundle";
+    field(dl,"原件来源",r.origin==="AIA_HTTP"?"用户报告 HTTP 来源："+r.originURL:national?link("BJCA 公开证书链（用户提供 ZIP）",r.originURL):"签署容器中提取的公共 CA");
+    field(dl,"来源证据",link(national?"BJCA 官方证书链目录":"SHECA 官方目录",source.catalogURL));
+    field(dl,national?"身份佐证":"再分发依据",link(source.referenceLabel,source.referenceURL));
+    if(national){field(dl,"原始 ZIP SHA-256",el("code",r.originArtifactSHA256));field(dl,"再分发依据","项目维护者批准的公开根证书完整复制；非官方授权声明");}
+    field(dl,"身份核对",national?"用户提供的公开证书链原件，与 GDCA 官方 SHA-1 及本地 SHA-256 一致":"本地 SHA-256 与官方目录 SHA-1；直接官方 DER 比对待完成");
     field(dl,"信任状态","NOT_ESTABLISHED");detail.append(dl);
     const links=el("div",undefined,"seed-downloads");
     links.append(downloadLink("DER 原件",r.derPath),downloadLink("PEM",r.pemPath));detail.append(links);
@@ -77,11 +81,11 @@ function openCA(id){
 }
 try{
  if(DATA.schemaVersion!=="1"||DATA.kind!=="PUBLIC_RESEARCH_CATALOG_PREVIEW"||DATA.trustStatus!=="NOT_ESTABLISHED"||DATA.releaseAuthenticated!==false)throw new Error("unexpected data profile");
- if(!Array.isArray(DATA.seedTargets)||DATA.discovery?.kind!=="UNAUTHENTICATED_DISCOVERY_PREVIEW"||DATA.discovery.trustStatus!=="NOT_ESTABLISHED"||DATA.discovery.releaseAuthenticated!==false||!Array.isArray(DATA.discovery.certificates))throw new Error("unexpected discovery projection");
+ if(!Array.isArray(DATA.seedTargets)||DATA.discovery?.schemaVersion!=="2"||!Array.isArray(DATA.discovery.sources)||DATA.discovery?.kind!=="UNAUTHENTICATED_DISCOVERY_PREVIEW"||DATA.discovery.trustStatus!=="NOT_ESTABLISHED"||DATA.discovery.releaseAuthenticated!==false||!Array.isArray(DATA.discovery.certificates))throw new Error("unexpected discovery projection");
  const present=new Set(DATA.discovery.certificates.map(r=>r.sha256));
  $("count-seed").textContent=DATA.seedTargets.filter(r=>!present.has(r.sha256)).length;
  $("count-inventory").textContent=present.size;
- if(DATA.discovery.source)$("inventory-index").hidden=false;
+ if(DATA.discovery.sources.length)$("inventory-index").hidden=false;
  $("seed-search").addEventListener("input",renderSeeds);renderSeeds();
  $("count-ca").textContent=DATA.certificates.length;$("count-hash").textContent=DATA.certificates.filter(r=>r.sha256Lead).length;$("count-satl").textContent=DATA.program.length;
  for(const id of ["search","authority","role","track","status"])$(id).addEventListener(id==="search"?"input":"change",render);

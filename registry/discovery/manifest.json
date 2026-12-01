@@ -1,17 +1,27 @@
 {
-  "schemaVersion": "1",
+  "schemaVersion": "2",
   "kind": "PUBLIC_CA_DISCOVERY_INVENTORY",
   "trustStatus": "NOT_ESTABLISHED",
-  "source": {
-    "id": "sheca-public-repository",
-    "catalogURL": "https://www.sheca.com/repository",
-    "policyURL": "https://assets-cdn.sheca.com/documents/UniTrust%20%E8%AF%81%E4%B9%A6%E8%AE%A4%E8%AF%81%E4%B8%9A%E5%8A%A1%E8%A7%84%E5%88%99%20v3.8.2-revised.pdf",
-    "policyVersion": "3.8.2",
-    "policySection": "9.17",
-    "observedOn": "2026-12-01",
-    "basis": "PUBLIC_CATALOG_COMPLETE_COPY_DISTRIBUTION",
-    "identityCheck": "PUBLISHER_SHA1_CORROBORATED_LOCAL_SHA256"
-  },
+  "sources": [
+    {
+      "id": "bjca-national-root-bundle",
+      "catalogURL": "https://www.bjca.cn/service/down_198.html",
+      "referenceURL": "https://www.gdca.com.cn/export/sites/default/customer_service/.content/attachments/GDCA-CPS-V4.5.pdf",
+      "referenceLabel": "GDCA CPS v4.5 appendix 2, p.172",
+      "observedOn": "2026-12-01",
+      "basis": "OWNER_APPROVED_PUBLIC_ROOT_COPY",
+      "identityCheck": "PUBLIC_BUNDLE_LOCAL_DER_AND_GDCA_SHA1"
+    },
+    {
+      "id": "sheca-public-repository",
+      "catalogURL": "https://www.sheca.com/repository",
+      "referenceURL": "https://assets-cdn.sheca.com/documents/UniTrust%20%E8%AF%81%E4%B9%A6%E8%AE%A4%E8%AF%81%E4%B8%9A%E5%8A%A1%E8%A7%84%E5%88%99%20v3.8.2-revised.pdf",
+      "referenceLabel": "UniTrust CPS v3.8.2 §9.17",
+      "observedOn": "2026-12-01",
+      "basis": "PUBLIC_CATALOG_COMPLETE_COPY_DISTRIBUTION",
+      "identityCheck": "PUBLISHER_SHA1_CORROBORATED_LOCAL_SHA256"
+    }
+  ],
   "entries": [
     {
       "sha256": "23434a3078adbe51df267504f5655107ed1aa4e555d3df21f479f1b4e4610a08",
@@ -20,7 +30,20 @@
       "algorithmHint": "RSA",
       "purpose": "TIMESTAMP",
       "origin": "AIA_HTTP",
-      "originURL": "http://ldap2.sheca.com/cag2.cer"
+      "originURL": "http://ldap2.sheca.com/cag2.cer",
+      "sourceId": "sheca-public-repository",
+      "originArtifactSHA256": null
+    },
+    {
+      "sha256": "9c28d3847414bfff1a5749e7e2381146f82842083e8c592e16a612d04a5ba8cd",
+      "publisherSHA1": "0605b626168a7a785d37b978b2d7210585d88fd9",
+      "label": "NRCAC ROOTCA 2012",
+      "algorithmHint": "SM2",
+      "purpose": "DOCUMENT_SEAL",
+      "origin": "PUBLIC_BUNDLE_USER_SUPPLIED",
+      "originURL": "https://www.bjca.cn/u4d/SM2%E7%AE%97%E6%B3%95/files/BJCASM2CA.zip",
+      "sourceId": "bjca-national-root-bundle",
+      "originArtifactSHA256": "ffdd631602b703f143b8e398a6ad97f9689a9ae8357d0beeda731db68bd06f2a"
     },
     {
       "sha256": "a07919a6391bcd6e15fb33a41b43a938ef3d19cf54f0198ec29d02364bc5a0ec",
@@ -29,7 +52,9 @@
       "algorithmHint": "RSA",
       "purpose": "TIMESTAMP",
       "origin": "AIA_HTTP",
-      "originURL": "http://ldap2.sheca.com/root/ucag2root.der"
+      "originURL": "http://ldap2.sheca.com/root/ucag2root.der",
+      "sourceId": "sheca-public-repository",
+      "originArtifactSHA256": null
     },
     {
       "sha256": "a799d523843f9bc76b962fe6b0af634b17753a31ea9b28ec4f6862137a65577e",
@@ -38,7 +63,9 @@
       "algorithmHint": "RSA",
       "purpose": "DOCUMENT_SIGNATURE",
       "origin": "EMBEDDED_CA",
-      "originURL": null
+      "originURL": null,
+      "sourceId": "sheca-public-repository",
+      "originArtifactSHA256": null
     },
     {
       "sha256": "d03f82e2dcfb65f883d9b549bd57989656a127246c1582979ce6bcb1f9aa1181",
@@ -47,7 +74,9 @@
       "algorithmHint": "SM2",
       "purpose": "DOCUMENT_SEAL",
       "origin": "AIA_HTTP",
-      "originURL": "http://ldap2.sheca.com/root/shecasm2sub.der"
+      "originURL": "http://ldap2.sheca.com/root/shecasm2sub.der",
+      "sourceId": "sheca-public-repository",
+      "originArtifactSHA256": null
     },
     {
       "sha256": "d459ac76fb99d2fd5b9a27de9168010c4ddaefa4d2299a1d1688b5d026b32aaf",
@@ -56,7 +85,9 @@
       "algorithmHint": "RSA",
       "purpose": "DOCUMENT_SIGNATURE",
       "origin": "EMBEDDED_CA",
-      "originURL": null
+      "originURL": null,
+      "sourceId": "sheca-public-repository",
+      "originArtifactSHA256": null
     }
   ]
 }
