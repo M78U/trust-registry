@@ -51,6 +51,7 @@ type ComparisonPair struct {
 	SameSubjectEncoding bool `json:"sameSubjectEncoding"`
 	SameIssuerEncoding bool `json:"sameIssuerEncoding"`
 	SameSerial bool `json:"sameSerial"`
+	VariantStatus string `json:"variantStatus"`
 }
 
 type CertificateComparison struct {
@@ -58,9 +59,29 @@ type CertificateComparison struct {
 	Status string `json:"status"`
 	Members []ComparisonMember `json:"members"`
 	Pairs []ComparisonPair `json:"pairs"`
+	IssuerGraph registry.RelationshipGraph `json:"issuerGraph"`
 	SourceAuthentication string `json:"sourceAuthentication"`
 	PurposeAuthorization string `json:"purposeAuthorization"`
 	TrustStatus string `json:"trustStatus"`
+}
+
+// comparisonVariant describes encoded identity only. Different issuer names
+// are a research lead, not proof of cross-signing.
+func comparisonVariant(p ComparisonPair) string {
+	switch {
+	case p.SameDER:
+		return "IDENTICAL_DER"
+	case p.SameSubjectEncoding && p.SameSPKIEncoding && !p.SameIssuerEncoding:
+		return "SAME_SUBJECT_SPKI_DIFFERENT_ISSUER_DN"
+	case p.SameSubjectEncoding && p.SameSPKIEncoding:
+		return "SAME_SUBJECT_SPKI_SAME_ISSUER_DN_DIFFERENT_DER"
+	case p.SameSubjectEncoding:
+		return "SAME_SUBJECT_DIFFERENT_SPKI_ENCODING"
+	case p.SameSPKIEncoding:
+		return "SAME_SPKI_DIFFERENT_SUBJECT_ENCODING"
+	default:
+		return "DISTINCT_SUBJECT_AND_SPKI_ENCODING"
+	}
 }
 
 func comparisonSM3(b []byte) string {
@@ -138,7 +159,7 @@ func CompareCertificateOriginals(inputs []CertificateComparisonInput, claims []s
 			m.ClaimMatches = append(m.ClaimMatches, match)
 		}
 		for j, prior := range parsedInputs {
-			result.Pairs = append(result.Pairs, ComparisonPair{
+			pair := ComparisonPair{
 				First: j+1, Second: i+1,
 				SameOriginal: bytes.Equal(inputs[j].Original, in.Original),
 				SameDER: bytes.Equal(prior.der, der),
@@ -147,11 +168,24 @@ func CompareCertificateOriginals(inputs []CertificateComparisonInput, claims []s
 				SameSubjectEncoding: bytes.Equal(prior.subject, cert.RawSubject),
 				SameIssuerEncoding: bytes.Equal(prior.issuer, cert.RawIssuer),
 				SameSerial: prior.serial == record.SerialNumber,
-			})
+			}
+			pair.VariantStatus = comparisonVariant(pair)
+			result.Pairs = append(result.Pairs, pair)
 		}
 		parsedInputs = append(parsedInputs, parsed{der, cert.RawSubjectPublicKeyInfo,
 			cert.RawTBSCertificate, cert.RawSubject, cert.RawIssuer, record.SerialNumber})
 		result.Members = append(result.Members, m)
 	}
+	// Reuse the same direct issuer evidence engine as registry discovery.
+	// All originals have passed their independent file pins and CA parsing.
+	originals := make([][]byte, 0, len(inputs))
+	for _, in := range inputs {
+		originals = append(originals, in.Original)
+	}
+	graph, err := registry.ResearchGraph(originals)
+	if err != nil {
+		return CertificateComparison{}, err
+	}
+	result.IssuerGraph = graph
 	return result, nil
 }

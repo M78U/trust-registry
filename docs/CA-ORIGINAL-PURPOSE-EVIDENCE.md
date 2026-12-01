@@ -50,3 +50,36 @@ GOWORK=off go test -tags maintainer ./pkg/sources
 GOWORK=off go test -tags maintainer ./cmd/trust-registry
 node scripts/validate-release.mjs --mode=locked
 ```
+
+## Original-to-original issuer relationships
+
+The same command now adds an `issuerGraph` from only the 1–4 independently
+pinned originals. It reuses the Registry's existing offline research graph
+and direct issuer checks; no system roots, network or inventory mutation.
+
+- File observations remain in input order, including PEM/DER representations
+  of the same certificate. Graph nodes are unique by DER SHA-256 and sorted
+  by fingerprint; all nodes have `inInventory: false`.
+- Each pair's `variantStatus` distinguishes identical DER, identical encoded
+  subject and SPKI with different issuer DN, same encoded subject/SPKI/issuer
+  DN but different DER, same subject with different SPKI, same SPKI with a
+  different subject, and distinct subject/SPKI encodings.
+- Different issuer DN with the same subject/SPKI is a cross-signing research
+  lead, not a conclusion. Exact encoding equality is not a general semantic
+  public-key or DN comparison.
+- Directed graph edges use exact issuer DN or nonempty AKI/SKI as candidate
+  selection. The shared engine checks signature, name, identifier conflicts,
+  CA constraints, certificate signing usage and unhandled critical extensions.
+  Rejected candidates remain visible. Self-signatures are node properties;
+  duplicate DER does not produce an edge.
+- A matched edge is direct issuer evidence only, not a complete path or a
+  determination of trusted root, validity, revocation, document-signing
+  authorization or policy. Missing candidate edges mean no match was
+  discovered from the supplied set, not proof of absence of an issuer.
+
+For a suspected cross-signed variant, supply the self-issued original,
+the suspected variant and its claimed issuer as distinct pinned originals.
+Compare their DER fingerprints, pair classification and directed edges,
+then review each certificate's independently collected source and purpose
+evidence. No automatic CA grouping or trust grant follows. Existing SATL
+matching embeds the enriched comparison without changing its decision rules.
