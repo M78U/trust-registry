@@ -1,5 +1,7 @@
 # Data model
 
+> **vNext scope:** [product requirements](PRODUCT-REQUIREMENTS.md) and [target architecture](VNEXT-ARCHITECTURE.md) supersede the earlier product direction. The material below documents existing implementation/security contracts, which remain operative until explicit compatible migration. New discovery distribution is separate from strict authorized trust releases; no silent downgrade. See [missing issuer feedback](MISSING-ISSUER-FEEDBACK.md).
+
 Schema version 1 is experimental. DER SHA-256 lowercase hexadecimal is the certificate identity; PEM is transport only. Store original DER at registry/certificates/<fingerprint>.der and metadata separately. Derived fields are generated and must be checked against DER. DN display text is not a canonical identity. Serial is a positive hexadecimal integer; SKI/AKI are hexadecimal octets. Distinguish key algorithm, signature algorithm and CA role; self-issued does not establish root trust. Historical certificates remain available.
 
 Provenance records independently bind source URL, institution/type, retrieval time, original file hash, DER hash, review evidence, reviewer/time, policy basis and redistribution permission. Multiple records per certificate are permitted. A retrieval timestamp is an assertion about retrieval, not proof. No redistribution until permitted.

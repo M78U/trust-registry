@@ -1,5 +1,7 @@
 # Threat model
 
+> **vNext threat model addition:** [target architecture](VNEXT-ARCHITECTURE.md) and [missing issuer feedback](MISSING-ISSUER-FEEDBACK.md) define the new discovery-only channel and gated issue gateway. Preserve existing strict-channel protections. New threats include public issue spam, sensitive identifiers, false gap claims, issue injection into Actions, GitHub search races and leaked issue credentials; required controls are opt-in/minimal fixed schema, current-dataset recheck, rate/budget gates, bounded dedup, issues-only credentials, no arbitrary URL fetch and no execution of issue contents. Collector/release credentials separated; all public changes revalidated. No live reporting until these controls are tested.
+
 Assets: certificate bytes and provenance, policy/decision history, release trust root, signing credentials, client accepted-version state, user privacy.
 
 | Threat | Required mitigation |
