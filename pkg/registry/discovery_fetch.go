@@ -2,6 +2,7 @@ package registry
 
 import (
  "context"
+ "crypto/ed25519"
  "crypto/tls"
  "errors"
  "fmt"
@@ -21,6 +22,8 @@ func DownloadDiscoveryDataset(ctx context.Context)([]byte,error){
  transport:=&http.Transport{
   Proxy:http.ProxyFromEnvironment,
   TLSClientConfig:&tls.Config{MinVersion:tls.VersionTLS12},
+  TLSHandshakeTimeout:10*time.Second,
+  ResponseHeaderTimeout:15*time.Second,
   DisableCompression:true,
   MaxResponseHeaderBytes:32<<10,
  }
@@ -50,7 +53,7 @@ func downloadDiscoveryDataset(ctx context.Context,client *http.Client,url string
 // download. Failed transport or authentication never replaces valid state.
 // The caller owns the trusted clock and key; no automatic bootstrap.
 func FetchDiscoveryDataset(ctx context.Context,root string,o DiscoveryInstallOptions)(DiscoveryInstallReport,error){
- if ctx==nil||root==""||len(o.Key)!=32||!o.At.IsZero(){return DiscoveryInstallReport{},errors.New("fetch requires context, state, pinned key and no time override")}
+ if ctx==nil||root==""||len(o.Key)!=ed25519.PublicKeySize||!o.At.IsZero(){return DiscoveryInstallReport{},errors.New("fetch requires context, state, pinned key and no time override")}
  raw,err:=DownloadDiscoveryDataset(ctx);if err!=nil{return DiscoveryInstallReport{},err}
  if err:=ctx.Err();err!=nil{return DiscoveryInstallReport{},err}
  o.At=time.Now().UTC().Truncate(time.Second)
