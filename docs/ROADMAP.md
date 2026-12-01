@@ -220,3 +220,20 @@ evidence artifacts; do not assume a distributed worker pool.
 
 Real CA acquisition, source/rights/purpose review and current-revision locked
 acceptance remain separate P0 gates. Do not introduce automatic publication.
+
+
+## Phase 4 revised — cloud review and release, standalone Runner
+
+The owner selected cloud-based human review and release management while
+retaining autonomous local Runner execution. This supersedes any implication
+of a mandatory local human review station or cloud coordinator. Keep one
+source repository with isolated deployment units; see the detailed
+[architecture and implementation sequence](CLOUD-REGISTRY-MANAGEMENT.md).
+Stage 20 adds the first offline [submission package contract](MAINTAINER-SUBMISSION.md)
+for exact locally committed source claim batches and two original observations.
+No transport, cloud receiver or certificate submission yet. Continue automatic
+pinned acquisition/technical analysis, certificate/provenance contracts,
+outbox/receipt recovery, then protected cloud ingestion and review.
+Independent signing and authenticated static distribution remain existing
+release gates; no new per-certificate signing or IAM. Real CA data work and
+current locked acceptance remain P0 and parallel.
