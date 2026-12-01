@@ -34,3 +34,7 @@ New separate Go Ed25519 signed dataset envelope binds exact public CA DER and so
 ## Persistent discovery dataset installation increment
 
 Separate local discovery state with explicit bootstrap, pinned key, immutable signed dataset/checkpoint records, cooperative lock, file sync + hard-link commit, directory sync status, bounded retention and fail-closed latest record loading. Old expired acceptance is rechecked at original acceptance time before a forward update. CLI discovery-dataset install/load/paths and Go consumer APIs; no remote fetch or production pin yet. Native Go acceptance required. Next: bounded signed dataset distribution and client fetch, then SigLens integration. See [operator instructions](DISCOVERY-DATASET.md).
+
+## Static distribution increment
+
+Fixed HTTPS GET for signed dataset, bounded transport and no redirect, post-download current-time verification and existing atomic install. Explicit CLI fetch and local stage against clean Git HEAD and exact local inventory/normal dist DER. No production keys, actual release or deployment; normal build drops staged file, so coordinate manual release before enabling automatic deployment. Next: native acceptance, first signed production dataset with independent pin, SigLens consumption, then source automation and missing issuer feedback. See [distribution instructions](DISCOVERY-DATASET.md).
