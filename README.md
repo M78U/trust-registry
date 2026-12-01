@@ -2,9 +2,13 @@
 
 **Discover trust. Verify independently.**
 
-Independent PKI trust infrastructure by M78U Labs, intended for open-source development. Live research preview: [trust.m78u.com](https://trust.m78u.com/). The first consumer is [SigLens](https://github.com/M78U/siglens/issues/23), but this project is independently versioned.
+Open trust materials for digital signatures, an independent M78U Labs project. The target scope is document signing, electronic seals and timestamp validation, with Git-native public CA inventory and historical evidence, static-first distribution, and optional privacy-preserving missing-issuer feedback. Not a global PKI trust authority. Live research preview: [trust.m78u.com](https://trust.m78u.com/). The first consumer is [SigLens](https://github.com/M78U/siglens/issues/23), but this project is independently versioned.
 
 Certificate discovery never implies trust. Trust is explicit, scoped, auditable and offline-first. No system trust fallback. Unknown is not trusted.
+
+## Product direction (vNext)
+
+The authoritative target planning documents are [product requirements](docs/PRODUCT-REQUIREMENTS.md), [target architecture](docs/VNEXT-ARCHITECTURE.md), [development roadmap](docs/VNEXT-ROADMAP.md) and [missing-issuer feedback](docs/MISSING-ISSUER-FEEDBACK.md). Existing commands, preview status and legacy security contracts below describe the current implementation, not new roadmap commitments. GitHub is the canonical inventory and maintenance platform; Cloudflare is static-first with a proposed narrowly gated issue-submission endpoint. Existing strict release authorization is unchanged until a separate discovery channel is implemented and tested.
 
 ## Current status
 
