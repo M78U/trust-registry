@@ -18,3 +18,7 @@ Current site is plain JS/CSS and Node >=20, no dependency-based front-end rebuil
 ## Public discovery inventory increment
 
 Five SHECA-listed CA originals are now stored in registry/discovery/certificates with a content-addressed source-rule manifest; NRCAC ROOTCA 2012 remains pending. See [intake record](research/SIGNING-SEED-PUBLICATION.md). The default static build validates DER hashes, CA property and source metadata, then generates details, DER/PEM downloads and an unsigned index. Old Store/provenance and strict release contracts unchanged. New Go discovery loader/SDK and actual path graph are next; do not treat unsigned preview as authenticated update. Legacy static build: node web/scripts/build.mjs --legacy-preview. No live deployment in this PR.
+
+## National root and local Go consumer increment
+
+NRCAC ROOTCA 2012 added from user-supplied BJCA public bundle, independent GDCA identity corroboration and owner-approved exact-root public-copy rule. All six seed targets now present; manifest v2 supports two explicit source rules. CLI discovery-inventory and Go DiscoveryInventory use existing graph/paths locally, not strict Store or trust release. No network or implicit anchors. Critical extension or algorithm rejection must remain visible; direct signature evidence is not full validation. Browser reads unsigned static index v2, distinct from authenticated dataset. See registry/discovery/README.md. Next: native Go acceptance and versioned signed distribution; missing-issuer reporting remains later.

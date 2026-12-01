@@ -11,8 +11,8 @@ const here=dirname(fileURLToPath(import.meta.url)),web=resolve(here,".."),root=r
 const load=async name=>JSON.parse(await readFile(resolve(root,"pkg/sources",name),"utf8"));
 const data=project(await load("sheca.json"),await load("satl.json"),await load("sheca-endpoints.json"),await load("multi-ca.json"));
 data.seedTargets=projectSeedTargets(await load("signing-seed-targets.json"));
-const inventory=legacy?{source:null,objects:[],trustStatus:"NOT_ESTABLISHED",releaseAuthenticated:false}:await loadDiscoveryInventory(resolve(root,"registry/discovery"));
-data.discovery={schemaVersion:"1",kind:"UNAUTHENTICATED_DISCOVERY_PREVIEW",source:inventory.source,trustStatus:inventory.trustStatus,releaseAuthenticated:false,certificates:inventory.objects.map(({row})=>({...row,derPath:"/v1/certificates/"+row.sha256+".der",pemPath:"/v1/certificates/"+row.sha256+".pem"}))};
+const inventory=legacy?{sources:[],objects:[],trustStatus:"NOT_ESTABLISHED",releaseAuthenticated:false}:await loadDiscoveryInventory(resolve(root,"registry/discovery"));
+data.discovery={schemaVersion:"2",kind:"UNAUTHENTICATED_DISCOVERY_PREVIEW",sources:inventory.sources,trustStatus:inventory.trustStatus,releaseAuthenticated:false,certificates:inventory.objects.map(({row})=>({...row,derPath:"/v1/certificates/"+row.sha256+".der",pemPath:"/v1/certificates/"+row.sha256+".pem"}))};
 const dataModule="export const DATA = "+JSON.stringify(data)+";\n";
 if(Buffer.byteLength(dataModule,"utf8")>1024*1024)throw new Error("data module budget exceeded");
 // Do not erase a previous build until all inputs have been validated.
