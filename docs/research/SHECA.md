@@ -46,3 +46,27 @@ Fetch is explicit and HTTPS-only, fixed embedded URLs, no redirects, no environm
 ## Manual GitHub Actions research
 
 After this workflow is merged to the default branch, open Actions → Certificate Research → Run workflow. Default sha256-only attempts only the three endpoints with third-party SHA-256 leads; include-legacy attempts all eleven observed endpoints, with weaker SHA-1-only matches clearly labeled. The CLI equivalent is `trust-registry sources research [--include-legacy]`. The batch uses downloaded bytes only in memory; output is JSON diagnostics, never raw DER/PEM, automatic registry imports, commits, or trust grants. A failed request/hash comparison does not abort the remaining endpoints; partial failure returns nonzero and the report still uploads for seven days. Only explicitly initiated runs make requests; normal CI tests use a synthetic transport. This is not proof of redistribution rights. No actual workflow results are claimed until a completed run is inspected.
+
+
+## Direct official repository leads — 2026-12-01
+
+A web research retrieval of https://www.sheca.com/repository (cached/indexed view, not an independently pinned live HTML capture) exposed direct links for the three initial root listing IDs. Following these links returned an unsupported octet-stream response for UCA Global G2 Root, and cache misses for the other two; no original bytes obtained. The observed targets are:
+
+| Listing ID | Official repository link |
+| --- | --- |
+| uca-global-g2 | https://www.sheca.com/repository/certs/uca-global-g2-root.cer |
+| uca-sm2 | https://www.sheca.com/repository/certs/uca-root-sm2.cer |
+| unitrust-global-r3 | https://www.sheca.com/repository/certs/rcar3.cer |
+
+The same indexed repository distinguishes current and previous policy documents, with listed general CP v1.6 and CPS v3.8.2, event CP/CPS v2.0, electronic government CPS v2.1, TLS CP/CPS v1.4, and subscriber agreement leads. These are observed document labels, not verified current versions or reviewed legal/purpose conclusions. Obtain exact relevant files and independently retain their original bytes/digests and context for human review. TLS, code-signing, S/MIME, electronic-government and electronic-seal usage must not be conflated.
+
+New source-only offline plan checks a separately retained pinned SHECA observation for an unambiguous matching ROOT claim, exact baseline label/date and official link. All three explicit IDs are checked against the actual existing selected baseline and external SHA-256 lead catalog. Unmatched/missing/ambiguous or unexpected links suppress the route. No automatic URL fetching, certificate import, trust approval or update to the existing auxiliary archive endpoint bindings. Keep old archives replayable.
+
+From a clean source checkout on the maintenance Mac, first build tagged monitor CLI, make a fresh private observation, inspect and independently retain its SHA-256, then run:
+
+```sh
+python3 -B scripts/sheca_source_acquisition_plan.py \
+  --sha256 REVIEWED_OBSERVATION_PIN /private/path/observation.json
+```
+
+If the plan returns MANUAL_ACQUISITION_LEAD, independently review the route and download the original manually, then use the existing archive-local workflow in [ACQUISITION-ARCHIVE](../ACQUISITION-ARCHIVE.md#local-original-fallback-no-automatic-network-receipt). The archive verifies the existing external SHA-256 and published SHA-1; no weakening of pins. Retain source receipt/context separately. The plan does not accept live parser compatibility, actual certificate identity, freshness, redistribution or purpose. Synthetic regression tests use the real committed baseline and fake HTML, not a live DOM. Real acquisition remains outstanding. No new dependency, cloud binding or network request from the script.
