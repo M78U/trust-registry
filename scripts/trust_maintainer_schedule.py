@@ -25,7 +25,7 @@ def now():
     return dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def plist(root, hour, minute, script, python, notify_webhook=False):
+def plist(root, hour, minute, script, python, notify_webhook=False, process_pipeline=False):
     if not root.is_absolute() or not script.is_absolute() or not python.is_absolute():
         raise ValueError("absolute workspace, script and interpreter paths required")
     if type(hour) is not int or type(minute) is not int or not 0 <= hour <= 23 or not 0 <= minute <= 59:
@@ -36,6 +36,10 @@ def plist(root, hour, minute, script, python, notify_webhook=False):
     root = root.resolve(strict=True)
     label = "com.m78u.trust-registry.maintainer." + digest(os.fsencode(root))[:16]
     arguments = [str(python), "-E", "-s", "-B", str(script), "--workspace", str(root), "scheduled-check"]
+    if process_pipeline:
+        from trust_maintainer_pipeline import load
+        load(root)  # explicit initialization required before enabling schedule
+        arguments.append("--process-pipeline")
     if notify_webhook:
         arguments.append("--notify-webhook")
     return plistlib.dumps({
