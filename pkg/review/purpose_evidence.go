@@ -179,6 +179,19 @@ func CheckPurposeEvidence(raw, manifest []byte, snapshotPin, manifestPin, eviden
 	if selected.ID == "" {
 		return PurposeEvidenceReport{}, errors.New("exact POLICY_SCOPE requirement not found")
 	}
+	if err := workspaceDir(evidenceDir); err != nil {
+		return PurposeEvidenceReport{}, err
+	}
+	av := &workspaceArtifacts{dir:evidenceDir, statuses:map[string]string{}}
+	return inspectPurposeManifest(m, selected, manifestPin, snapshotPin, at, av)
+}
+
+// The manifest must already be independently pinned and the requirement
+// derived from the validated snapshot at the requested evaluation time.
+func inspectPurposeManifest(m PurposeManifest, selected Requirement, manifestPin, snapshotPin string, at time.Time, av *workspaceArtifacts) (PurposeEvidenceReport, error) {
+	if m.SnapshotSHA256 != snapshotPin || m.RequirementID != selected.ID || selected.Kind != "POLICY_SCOPE" {
+		return PurposeEvidenceReport{}, errors.New("purpose manifest requirement mismatch")
+	}
 	seen := map[string]bool{}
 	for _, d := range m.Documents {
 		if err := validatePurposeDocument(d, at); err != nil {
@@ -190,10 +203,6 @@ func CheckPurposeEvidence(raw, manifest []byte, snapshotPin, manifestPin, eviden
 		}
 		seen[key] = true
 	}
-	if err := workspaceDir(evidenceDir); err != nil {
-		return PurposeEvidenceReport{}, err
-	}
-	av := workspaceArtifacts{dir:evidenceDir, statuses:map[string]string{}}
 	report := PurposeEvidenceReport{
 		SchemaVersion:"1", ManifestSHA256:manifestPin, SnapshotSHA256:snapshotPin,
 		Requirement:selected, EvaluationTime:at, Documents:[]PurposeDocumentReport{},
