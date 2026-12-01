@@ -22,3 +22,7 @@ Five SHECA-listed CA originals are now stored in registry/discovery/certificates
 ## National root and local Go consumer increment
 
 NRCAC ROOTCA 2012 added from user-supplied BJCA public bundle, independent GDCA identity corroboration and owner-approved exact-root public-copy rule. All six seed targets now present; manifest v2 supports two explicit source rules. CLI discovery-inventory and Go DiscoveryInventory use existing graph/paths locally, not strict Store or trust release. No network or implicit anchors. Critical extension or algorithm rejection must remain visible; direct signature evidence is not full validation. Browser reads unsigned static index v2, distinct from authenticated dataset. See registry/discovery/README.md. Next: native Go acceptance and versioned signed distribution; missing-issuer reporting remains later.
+
+## Static issuer relationship increment
+
+Build exact DER Name SHA-256 and SKI indexes from public CA originals; derive candidate relationships by exact DN or AKI/SKI, preserve identifier conflicts and selected RSA/ECDSA raw signature checks. Node intentionally does not check SM2; never equate a candidate, a raw signature match or a missing identifier with Go direct-issuer policy, full path validation or trust. Static /v1/relationships/index.json and /v1/issuers/index.json are unsigned previews; legacy build emits neither. Web shows actual inventory relationships separate from research leads. Next: authenticated discovery distribution and SDK integration; Go remains independent path engine.
