@@ -79,9 +79,10 @@ function append(map,key,fp){if(!key)return;const a=map.get(key)||[];a.push(fp);m
 function sortedMap(map){return Object.fromEntries([...map.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0))}
 export function buildIssuerRelationships(objects){
  if(!Array.isArray(objects)||objects.length>256)fail("inventory budget");
- const items=[],fps=new Set(),bySubject=new Map(),bySKI=new Map();
+ const items=[],fps=new Set(),bySubject=new Map(),bySKI=new Map();let total=0;
  for(const {row,raw} of objects){
   if(!Buffer.isBuffer(raw)||raw.length>1024*1024||sha(raw)!==row.sha256||fps.has(row.sha256))fail("object identity");
+  total+=raw.length;if(total>20*1024*1024)fail("total DER budget");
   const cert=new X509Certificate(raw);if(!cert.ca||!cert.raw.equals(raw))fail("not exact CA");
   fps.add(row.sha256);items.push({fp:row.sha256,cert,id:identity(raw)});
  }
