@@ -36,3 +36,9 @@ test("signing-first site keeps research targets distinct from released certifica
  assert.ok(html.includes("https://siglens.m78u.com")&&html.includes('class="research-fold"')&&html.includes('href="#research"'));
  assert.ok(!html.includes('type="file"'));
 });
+
+test("public CA relationships are distinct from the historical research graph",()=>{
+ assert.ok(html.indexOf('id="ca-relationships"')<html.indexOf('id="research"'));
+ assert.ok(html.includes('id="relationship-results"')&&html.includes('href="/v1/relationships/index.json"')&&html.includes('href="/v1/issuers/index.json"'));
+ assert.ok(html.includes("国密签名在此 Web 构建中不检查")&&html.includes("不是完整路径验证"));
+});
