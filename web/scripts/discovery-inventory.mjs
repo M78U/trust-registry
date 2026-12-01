@@ -63,5 +63,5 @@ export async function loadDiscoveryInventory(root){
   total+=raw.length;check(total<=20*1024*1024,"total DER budget");
   objects.push(inspectObject(e,raw));
  }
- return {sources:manifest.sources,objects,trustStatus:"NOT_ESTABLISHED",releaseAuthenticated:false};
+ return {manifest,sources:manifest.sources,objects,trustStatus:"NOT_ESTABLISHED",releaseAuthenticated:false};
 }
