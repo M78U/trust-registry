@@ -22,6 +22,36 @@ function row(r){
 const seedPurpose={DOCUMENT_SEAL:"电子印章",DOCUMENT_SIGNATURE:"文件签署",TIMESTAMP:"时间戳"};
 const seedObservation={PUBLIC_TECHNICAL_SAMPLE:"公开技术样本",AIA_HTTP:"HTTP AIA 取得",EMBEDDED_PUBLIC_CA_CANDIDATE:"签署容器内嵌 CA"};
 function downloadLink(label,path){const a=el("a",label,"seed-download");a.href=path;a.download="";return a}
+const signatureLabels={VERIFIED:"签发签名通过",NOT_VERIFIED:"签名未验证通过",NOT_CHECKED_ALGORITHM:"算法尚未检查",NOT_CHECKED_KEY_TYPE:"公钥类型尚未检查",NOT_CHECKED_RUNTIME:"运行环境未能检查",NOT_CHECKED_NOT_SELF_ISSUED:"非自颁发"};
+const issuerLabels={SELF_ISSUED_CANDIDATE:"自颁发 CA 候选",SIGNATURE_MATCH_FOUND:"发现签名及标识匹配的候选上级",CANDIDATE_REQUIRES_CHECK:"存在候选上级，仍需检查",NO_IDENTIFIER_CANDIDATE:"当前索引无标识匹配项"};
+function openDiscoveryCertificate(fp){
+ $("seed-search").value="";renderSeeds();
+ const target=$("discovery-"+fp);if(target){target.open=true;target.querySelector("summary").focus();target.scrollIntoView({block:"center"});}
+}
+function certificateButton(fp,label){
+ const b=el("button",label,"graph-action");b.type="button";b.addEventListener("click",()=>openDiscoveryCertificate(fp));return b;
+}
+function renderRelationships(){
+ const graph=DATA.relationships,rows=new Map(DATA.discovery.certificates.map(r=>[r.sha256,r]));
+ if(graph?.kind!=="STATIC_CA_RELATIONSHIP_PREVIEW"||graph.trustStatus!=="NOT_ESTABLISHED"||graph.releaseAuthenticated!==false||!Array.isArray(graph.nodes)||!Array.isArray(graph.edges)||graph.nodes.length!==rows.size||graph.nodes.some(n=>!rows.has(n.sha256))||graph.edges.some(e=>!rows.has(e.childSHA256)||!rows.has(e.issuerSHA256)))throw new Error("unexpected relationship projection");
+ const matched=graph.edges.filter(e=>e.candidateStatus==="SIGNATURE_AND_IDENTIFIERS_MATCH").length;
+ $("relationship-count").textContent=graph.nodes.length?graph.nodes.length+" 张 CA · "+graph.edges.length+" 条候选关系 · "+matched+" 条签名及标识匹配":"此兼容预览未发布证书关系";
+ const cards=[];
+ for(const node of graph.nodes){
+  const card=el("article",undefined,"relationship-card"),row=rows.get(node.sha256);
+  card.append(certificateButton(node.sha256,row.label),el("p",issuerLabels[node.issuerStatus],"note"));
+  if(node.selfIssued)card.append(el("p","自签名："+(signatureLabels[node.selfSignatureStatus]||node.selfSignatureStatus),"note"));
+  for(const e of graph.edges.filter(e=>e.childSHA256===node.sha256)){
+   const parent=el("div",undefined,"relationship-edge");
+   parent.append(el("span","↑ 候选签发者"),certificateButton(e.issuerSHA256,rows.get(e.issuerSHA256).label));
+   parent.append(el("small",(signatureLabels[e.signatureStatus]||e.signatureStatus)+" · DN "+(e.issuerDNMatch?"匹配":"不匹配")+" · AKI/SKI "+(e.akiSkiMatch?"匹配":e.keyIdentifierConflict?"冲突":"未匹配")));
+   card.append(parent);
+  }
+  cards.push(card);
+ }
+ $("relationship-results").replaceChildren(...cards);
+ if(graph.nodes.length){$("relationship-index").hidden=false;$("issuer-index").hidden=false;}
+}
 function renderSeeds(){
  const q=$("seed-search").value.trim().toLowerCase(),published=DATA.discovery.certificates;
  const found=new Set(published.map(r=>r.sha256));
@@ -38,6 +68,7 @@ function renderSeeds(){
   card.append(el("h3",seedPurpose[purpose]),el("p",missing?"含待补充目标 · 候选材料":"公开候选材料 · 未建立信任","note"));
   for(const r of members){
    const detail=el("details"),summary=el("summary"),name=el("div",r.label,"row-name");
+   detail.id="discovery-"+r.sha256;
    name.append(el("small",(r.algorithmHint||r.algorithm)+" · "+(r.available?(r.selfIssued?"自颁发 CA 候选":"CA 候选"):"待入库")+" · "+(r.available?"原件可获取":"仅研究目标")));
    summary.append(name);detail.append(summary);
    const dl=el("dl",undefined,"seed-fields");
@@ -45,6 +76,8 @@ function renderSeeds(){
    if(r.available){
     field(dl,"Subject",r.subject);field(dl,"Issuer",r.issuer);
     field(dl,"CA 序列号",el("code",r.serialNumber));
+    const n=DATA.relationships.nodes.find(n=>n.sha256===r.sha256);
+    if(n){field(dl,"SKI",n.subjectKeyIdentifier?el("code",n.subjectKeyIdentifier):"无");field(dl,"AKI",n.authorityKeyIdentifier?el("code",n.authorityKeyIdentifier):"无");field(dl,"签发者发现",issuerLabels[n.issuerStatus]);}
     field(dl,"有效期 (UTC)",r.notBefore+" — "+r.notAfter);
     field(dl,"官方目录 SHA-1",el("code",r.publisherSHA1));
     const source=DATA.discovery.sources.find(s=>s.id===r.sourceId);
@@ -86,6 +119,7 @@ try{
  $("count-seed").textContent=DATA.seedTargets.filter(r=>!present.has(r.sha256)).length;
  $("count-inventory").textContent=present.size;
  if(DATA.discovery.sources.length)$("inventory-index").hidden=false;
+ renderRelationships();
  $("seed-search").addEventListener("input",renderSeeds);renderSeeds();
  $("count-ca").textContent=DATA.certificates.length;$("count-hash").textContent=DATA.certificates.filter(r=>r.sha256Lead).length;$("count-satl").textContent=DATA.program.length;
  for(const id of ["search","authority","role","track","status"])$(id).addEventListener(id==="search"?"input":"change",render);
