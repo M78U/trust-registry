@@ -14,3 +14,7 @@ Inspected main at 21640751437a333fb8d090e5c254232d6dabbc86. #113 merged, #112 cl
 | 8 | SigLens independent consumer, existing integration issue #23 | Trial after inventory + resolver; offline real samples locally; third-party example, measured coverage/maintenance and recovery |
 
 Current site is plain JS/CSS and Node >=20, no dependency-based front-end rebuild needed. Existing CSP connect-src none remains for this static phase; future read/report routes require deliberate CSP/privacy review. Current runtime and release behavior preserved. No CI workflow changes. Node web tests and build gate; Go 1.26 locked validation before release. Current seed metadata is not a publication gate bypass.
+
+## Public discovery inventory increment
+
+Five SHECA-listed CA originals are now stored in registry/discovery/certificates with a content-addressed source-rule manifest; NRCAC ROOTCA 2012 remains pending. See [intake record](research/SIGNING-SEED-PUBLICATION.md). The default static build validates DER hashes, CA property and source metadata, then generates details, DER/PEM downloads and an unsigned index. Old Store/provenance and strict release contracts unchanged. New Go discovery loader/SDK and actual path graph are next; do not treat unsigned preview as authenticated update. Legacy static build: node web/scripts/build.mjs --legacy-preview. No live deployment in this PR.
