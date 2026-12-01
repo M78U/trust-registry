@@ -34,7 +34,8 @@ func readInput(path string) ([]byte, error) {
 }
 
 func run(args []string,out io.Writer) error {
-	if len(args)==0 { return errors.New("usage: trust-registry init | inspect FILE | import | list | find | provenance | validate | discover | aia | graph | paths | verify-path | search | lifecycle | revocation | revocation-store | policy | sources | snapshot | review | discovery-inventory") }
+	if len(args)==0 { return errors.New("usage: trust-registry init | inspect FILE | import | list | find | provenance | validate | discover | aia | graph | paths | verify-path | search | lifecycle | revocation | revocation-store | policy | sources | snapshot | review | discovery-inventory | discovery-dataset") }
+	if args[0]=="discovery-dataset" { return runDiscoveryDataset(args[1:],out) }
 	if args[0]=="discovery-inventory" { return runDiscoveryInventory(args[1:],out) }
 	if args[0]=="review" { return runReview(args[1:],out) }
 	if args[0]=="aia" { return runAIA(args[1:],out) }
