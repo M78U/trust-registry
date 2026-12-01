@@ -130,7 +130,7 @@ try{
  });
  command("Maintainer Python runtime","python3",["-c","import sys; assert sys.version_info >= (3, 11)"],root);
  command("Maintainer Python regression suite","python3",["-B","-m","unittest","discover","-s","scripts","-p","test_*.py","-v"],root);
- command("Maintainer tagged CLI tests","go",["test","-tags","maintainer","-mod=readonly","-count=1","./cmd/trust-registry","./pkg/sources"],root);
+ command("Maintainer tagged CLI tests","go",["test","-tags","maintainer","-mod=readonly","-count=1","./cmd/trust-registry","./pkg/sources","./pkg/review"],root);
  command("Build separate maintainer CLI","go",["build","-tags","maintainer","-mod=readonly","-trimpath","-o",bin("trust-registry-maintainer"),"./cmd/trust-registry"],root);
  command("Maintainer CLI source list",bin("trust-registry-maintainer"),["sources","monitor-list"],scratch);
  const offlineMaintainer=jsonCommand("Offline Go/Python maintainer workflow","python3",["-B","scripts/validate-maintainer-offline.py","--maintainer",bin("trust-registry-maintainer"),"--consumer",trust],root);
