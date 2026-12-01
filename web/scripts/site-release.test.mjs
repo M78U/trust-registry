@@ -42,3 +42,9 @@ test("public CA relationships are distinct from the historical research graph",(
  assert.ok(html.includes('id="relationship-results"')&&html.includes('href="/v1/relationships/index.json"')&&html.includes('href="/v1/issuers/index.json"'));
  assert.ok(html.includes("国密签名在此 Web 构建中不检查")&&html.includes("不是完整路径验证"));
 });
+
+test("signed discovery download is hidden until build includes a validated package",()=>{
+ assert.ok(html.includes('id="datasets"')&&html.includes('id="dataset-details" hidden'));
+ assert.ok(html.includes('href="/v1/datasets/latest.json"')&&html.includes("客户端必须使用独立取得的发布公钥"));
+ assert.ok(html.includes("尚未启用签名数据集发布"));
+});
