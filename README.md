@@ -211,3 +211,7 @@ Strict online installation reuses the latest identical authenticated target afte
 ## License and security
 
 Software and original technical documentation: [MIT](LICENSE), with separate brand, third-party material and dependency rights described in [NOTICE](NOTICE.md). See [SECURITY](SECURITY.md) for private vulnerability reporting and [CONTRIBUTING](CONTRIBUTING.md) for contribution requirements. Public source visibility remains a separate owner-approved gate; see [readiness checklist](docs/OPEN-SOURCE-READINESS.md).
+
+## Product direction
+
+See the [source-driven product requirements](docs/PRODUCT-REQUIREMENTS.md). The target is an automatically maintained public CA registry and aggregator of existing authoritative trust sources, not a new trust program or mandatory per-certificate review platform. Existing release gates remain active until the new source-rule-based publication mode is implemented and explicitly accepted.
