@@ -18,6 +18,7 @@ import trust_maintainer_schedule as schedule
 import trust_maintainer_alerts as alerts
 import trust_maintainer_webhook as webhook
 import trust_maintainer_health as health
+import trust_maintainer_pipeline as pipeline
 
 ERRORS = (ValueError, TypeError, KeyError, OSError, RecursionError)
 HEX = re.compile(r"[0-9a-f]{64}")
@@ -113,12 +114,19 @@ def parser():
     w.add_argument("--max-fetches", required=True, type=int)
     w.add_argument("--id", action="append", required=True)
     commands.add_parser("workspace-info", help="read private workspace configuration")
+    pi = commands.add_parser("pipeline-init", help="explicitly bind first indexed SHECA HTTPS observation")
+    pi.add_argument("--baseline-sha256", required=True)
+    pr = commands.add_parser("pipeline-run", help="process bounded pending adjacent SHECA observations offline")
+    pr.add_argument("--max-pairs", type=int, default=pipeline.MAX_PAIRS)
+    commands.add_parser("pipeline-status", help="read pipeline checkpoint and backlog")
     job = commands.add_parser("schedule-plist", help="render daily macOS LaunchAgent XML; never install")
     job.add_argument("--hour", required=True, type=int)
     job.add_argument("--minute", required=True, type=int)
+    job.add_argument("--process-pipeline", action="store_true", help="opt in to initialized offline review pipeline after collection")
     job.add_argument("--notify-webhook", action="store_true", help="opt in to Webhook after scheduled checks")
     scheduled = commands.add_parser("scheduled-check", help="one bounded check with latest private receipt")
     scheduled.add_argument("--notify-webhook", action="store_true")
+    scheduled.add_argument("--process-pipeline", action="store_true")
     commands.add_parser("notify-webhook", help="explicitly send a sanitized pending alert summary")
     commands.add_parser("last-check", help="read latest scheduled check receipt")
     hcheck = commands.add_parser("health", help="read-only local operational health")
@@ -169,6 +177,14 @@ def parser():
 def execute(args):
     op = args.operation
     root = args.workspace
+    if op in ("pipeline-init", "pipeline-run", "pipeline-status"):
+        if root is None:
+            raise ValueError("explicit --workspace path required before subcommand")
+        if op == "pipeline-init":
+            return pipeline.initialize(root, args.baseline_sha256), 0
+        if op == "pipeline-run":
+            return pipeline.run(root, args.max_pairs)
+        return pipeline.status(root), 0
     if op == "health":
         if root is None:
             raise ValueError("explicit --workspace path required before subcommand")
@@ -189,9 +205,17 @@ def execute(args):
         if root is None:
             raise ValueError("explicit --workspace path required before subcommand")
         if op == "schedule-plist":
-            return schedule.plist(root, args.hour, args.minute, Path(__file__).resolve(), Path(sys.executable).resolve(), args.notify_webhook), 0
+            return schedule.plist(root, args.hour, args.minute, Path(__file__).resolve(), Path(sys.executable).resolve(), args.notify_webhook, args.process_pipeline), 0
         if op == "scheduled-check":
             result, code = schedule.scheduled_check(root, check_command)
+            if args.process_pipeline:
+                try:
+                    result["pipeline"], pipeline_code = pipeline.run(root)
+                    if pipeline_code:
+                        code = 1
+                except ERRORS + (subprocess.TimeoutExpired,):
+                    result["pipeline"] = {"status": "PIPELINE_STATE_REVIEW_REQUIRED", "trustStatus": "NOT_ESTABLISHED"}
+                    code = 1
             if args.notify_webhook:
                 try:
                     with workspace.check_update_lock(root):
