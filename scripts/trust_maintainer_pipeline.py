@@ -103,7 +103,7 @@ def history(root, config):
     seen = set()
     last = None
     for row in rows:
-        if (row.get("source") != SOURCE or row.get("mode") != MODE
+        if (not isinstance(row, dict) or row.get("source") != SOURCE or row.get("mode") != MODE
                 or row.get("trustStatus") != "NOT_ESTABLISHED"
                 or row.get("sourceAuthentication") != "NOT_ESTABLISHED"
                 or any(not isinstance(row.get(k), str) or not HEX.fullmatch(row[k])
@@ -126,7 +126,7 @@ def original(root, row):
     raw = read_private(stream / (pin + ".json"), MAX_OBSERVATION)
     o, _ = observation(raw, pin)
     for k in ("source", "mode", "recordedAt", "bodySHA256", "bodyBytes"):
-        if o[k] != row[k]:
+        if (utc(o[k]) != utc(row[k]) if k == "recordedAt" else o[k] != row[k]):
             raise ValueError("indexed receipt differs from original")
     return raw
 
@@ -223,7 +223,9 @@ def run(root, max_pairs=MAX_PAIRS):
                 # Commit progress only after durable batch and advisory index.
                 # An interruption before this step replays the exact batch.
                 next_state = checkpoint(rows, i+1, s["baselineSHA256"], at)
+                row["checkpointCommitStatus"] = "PENDING"
                 save(root, next_state)
+                row["checkpointCommitStatus"] = "COMMITTED"
                 s = next_state
                 previous = current
                 pairs.append(row)
