@@ -19,6 +19,34 @@ function row(r){
  field(dl,"来源",link(r.authority+" 来源页面",r.sourceURL));field(dl,"证据状态",labels[r.listingStatus]);field(dl,"证书身份",r.role==="CHAIN_LISTING"?"尚未核对证书链原件及成员":"尚未核对证书原件");field(dl,"分发许可","尚未审核");field(dl,"信任状态","NOT_ESTABLISHED");
  section.append(dl);const btn=el("button","在星图中探索","graph-action");btn.type="button";btn.addEventListener("click",()=>graphUI?.focusCatalog(r.id));section.append(btn);d.append(section);return d;
 }
+const seedPurpose={DOCUMENT_SEAL:"电子印章",DOCUMENT_SIGNATURE:"文件签署",TIMESTAMP:"时间戳"};
+const seedObservation={PUBLIC_TECHNICAL_SAMPLE:"公开技术样本",AIA_HTTP:"HTTP AIA 取得",EMBEDDED_PUBLIC_CA_CANDIDATE:"签署容器内嵌 CA"};
+function renderSeeds(){
+ const q=$("seed-search").value.trim().toLowerCase(),rows=DATA.seedTargets;
+ const hits=rows.filter(r=>!q||[r.label,r.algorithm,r.sha256,r.id].some(v=>v.toLowerCase().includes(q)));
+ $("seed-count").textContent=hits.length+" / "+rows.length+" 张待入库 CA · 非信任锚";
+ const groups=[];
+ for(const purpose of Object.keys(seedPurpose)){
+  const members=hits.filter(r=>r.purpose===purpose);
+  if(!members.length)continue;
+  const card=el("article",undefined,"seed-family");
+  card.append(el("h3",seedPurpose[purpose]),el("p","研究目标 · 再分发待确认","note"));
+  for(const r of members){
+   const detail=el("details"),summary=el("summary"),name=el("div",r.label,"row-name");
+   name.append(el("small",r.algorithm+" · "+labels[r.role]));
+   summary.append(name);detail.append(summary);
+   const dl=el("dl",undefined,"seed-fields");
+   field(dl,"SHA-256",el("code",r.sha256));
+   field(dl,"原件来源",seedObservation[r.observation]);
+   if(r.parentId)field(dl,"实验候选上级",rows.find(x=>x.id===r.parentId).label);
+   field(dl,"公开入库","待确认来源及再分发条件");
+   field(dl,"信任状态","NOT_ESTABLISHED");detail.append(dl);card.append(detail);
+  }
+  groups.push(card);
+ }
+ $("seed-results").replaceChildren(...groups);
+ if(!groups.length)$("seed-results").append(el("p","未找到匹配的首批研究目标。","note"));
+}
 function render(){
  const rows=searchRows(DATA,$("search").value,$("role").value,$("track").value,$("status").value,$("authority").value);
  $("result-count").textContent=rows.length+" / "+DATA.certificates.length+" 条研究目录记录";
@@ -31,6 +59,9 @@ function openCA(id){
 }
 try{
  if(DATA.schemaVersion!=="1"||DATA.kind!=="PUBLIC_RESEARCH_CATALOG_PREVIEW"||DATA.trustStatus!=="NOT_ESTABLISHED"||DATA.releaseAuthenticated!==false)throw new Error("unexpected data profile");
+ if(!Array.isArray(DATA.seedTargets))throw new Error("missing seed target projection");
+ $("count-seed").textContent=DATA.seedTargets.length;
+ $("seed-search").addEventListener("input",renderSeeds);renderSeeds();
  $("count-ca").textContent=DATA.certificates.length;$("count-hash").textContent=DATA.certificates.filter(r=>r.sha256Lead).length;$("count-satl").textContent=DATA.program.length;
  for(const id of ["search","authority","role","track","status"])$(id).addEventListener(id==="search"?"input":"change",render);
  render();
@@ -41,4 +72,4 @@ try{
   item.append(name,evidence);$("program-list").append(item);
  }
  for(const p of DATA.policies){const item=el("article",undefined,"policy");item.append(el("h3",policyNames[p.purpose]),el("code",p.id+" · v"+p.version),el("p","CN · 空策略模板 · 0 个授权信任锚"));$("policy-list").append(item)}
-}catch{ $("result-count").textContent="研究目录无法载入，请重新打开页面。";$("result-count").className="error"; }
+}catch{ $("seed-count").textContent="数据无法载入，请重新打开页面。";$("result-count").textContent="研究目录无法载入，请重新打开页面。";$("result-count").className="error"; }
