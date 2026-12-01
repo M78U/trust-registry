@@ -3,7 +3,7 @@
 import {createHash,createPublicKey} from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {lstat,mkdir,mkdtemp,readFile,readdir,realpath,rm,writeFile} from "node:fs/promises";
-import {dirname,isAbsolute,join,relative,resolve} from "node:path";
+import {basename,dirname,isAbsolute,join,relative,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {loadDiscoveryInventory} from "../web/scripts/discovery-inventory.mjs";
 import {validateSignedPublication} from "../web/scripts/discovery-publication.mjs";
@@ -63,7 +63,7 @@ function revision(repo){
 }
 async function prepare(opts){
  const repo=await realpath(root),key=await realpath(opts.key),pubPath=await realpath(opts.publicKey);
- const parent=await realpath(dirname(resolve(opts.out))),out=join(parent,resolve(opts.out).split(/[\\/]/).at(-1));
+ const parent=await realpath(dirname(resolve(opts.out))),out=join(parent,basename(resolve(opts.out)));
  check(outsideCheckout(repo,key)&&outsideCheckout(repo,pubPath)&&outsideCheckout(repo,out),"keep key files and output outside checkout");
  const keyInfo=await lstat(key);
  check(keyInfo.isFile()&&keyInfo.size>0&&keyInfo.size<=16*1024,"invalid signing key file");
@@ -89,6 +89,7 @@ async function prepare(opts){
   const tests=(await readdir(join(web,"scripts"))).filter(n=>n.endsWith(".test.mjs")).sort().map(n=>join("scripts",n));
   check(tests.length>0,"missing web tests");
   command(process.execPath,["--test",...tests],web);
+  command(process.execPath,["--test","scripts/prepare-discovery-release.test.mjs"],repo);
   check(revision(repo)===rev,"checkout changed during validation");
   let previous=null;
   const checkpoint=join(scratch,"previous-checkpoint.json");
