@@ -38,3 +38,7 @@ Separate local discovery state with explicit bootstrap, pinned key, immutable si
 ## Static distribution increment
 
 Fixed HTTPS GET for signed dataset, bounded transport and no redirect, post-download current-time verification and existing atomic install. Explicit CLI fetch and local stage against clean Git HEAD and exact local inventory/normal dist DER. No production keys, actual release or deployment; normal build drops staged file, so coordinate manual release before enabling automatic deployment. Next: native acceptance, first signed production dataset with independent pin, SigLens consumption, then source automation and missing issuer feedback. See [distribution instructions](DISCOVERY-DATASET.md).
+
+## Git-native discovery publication increment
+
+Normal Node builds load a committed publication policy (initially disabled), exact public Ed25519 PEM and signed envelope after enrollment. Verify signature, key ID, sequence floor, validity, canonical shape and exact manifest/DER match before clearing dist. Required production env guard rejects disabled or legacy build. Signed source revision may precede artifact-only commits; no need to re-sign unchanged inventory for web-only changes. Emit one static signed file and build-validated website metadata. No live production key, artifact or deployment yet. Native Go acceptance and real enrollment remain next; then SigLens and collector/feedback. See DISCOVERY-DATASET.md.
