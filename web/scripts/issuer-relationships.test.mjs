@@ -1,0 +1,40 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {fileURLToPath} from "node:url";
+import {loadDiscoveryInventory} from "./discovery-inventory.mjs";
+import {buildIssuerRelationships,identity} from "./issuer-relationships.mjs";
+const root=fileURLToPath(new URL("../../registry/discovery",import.meta.url));
+const load=()=>loadDiscoveryInventory(root);
+test("real inventory yields deterministic exact-name/key indexes and honest signature evidence",async()=>{
+ const {objects}=await load(),v=buildIssuerRelationships(objects);
+ assert.deepEqual(v,buildIssuerRelationships([...objects].reverse()));
+ assert.equal(v.relationships.nodes.length,6);
+ assert.equal(v.relationships.edges.length,3);
+ assert.equal(v.relationships.edges.filter(e=>e.signatureStatus==="VERIFIED").length,2);
+ const sm=v.relationships.edges.find(e=>e.childSHA256.startsWith("d03f82e2"));
+ assert.equal(sm.issuerSHA256.slice(0,8),"9c28d384");
+ assert.equal(sm.issuerDNMatch,true);assert.equal(sm.akiSkiMatch,true);
+ assert.equal(sm.signatureStatus,"NOT_CHECKED_ALGORITHM");
+ assert.equal(sm.candidateStatus,"CANDIDATE_ONLY");
+ const node=v.relationships.nodes.find(n=>n.sha256===sm.childSHA256);
+ assert.equal(node.issuerStatus,"CANDIDATE_REQUIRES_CHECK");
+ assert.ok(v.issuers.subjectNameSHA256[node.issuerNameSHA256].includes(sm.issuerSHA256));
+ assert.ok(v.issuers.subjectKeyIdentifier[node.authorityKeyIdentifier].includes(sm.issuerSHA256));
+ assert.equal(v.relationships.inventorySHA256,v.issuers.inventorySHA256);
+ assert.equal(v.relationships.trustStatus,"NOT_ESTABLISHED");
+});
+test("absent issuer differs from unsupported signature and rejects altered inventory",async()=>{
+ const {objects}=await load(),subset=objects.filter(o=>!o.row.sha256.startsWith("9c28d384"));
+ const v=buildIssuerRelationships(subset);
+ assert.equal(v.relationships.nodes.find(n=>n.sha256.startsWith("d03f82e2")).issuerStatus,"NO_IDENTIFIER_CANDIDATE");
+ assert.throws(()=>buildIssuerRelationships([...objects,objects[0]]));
+ const bad=Buffer.from(objects[0].raw);bad[bad.length-1]^=1;
+ assert.throws(()=>buildIssuerRelationships([{...objects[0],raw:bad}]));
+ assert.throws(()=>identity(Buffer.from([48,129,0])));
+ assert.throws(()=>identity(Buffer.concat([objects[0].raw,Buffer.from([0])])));
+});
+test("empty legacy projection has no nodes or lookup entries",()=>{
+ const v=buildIssuerRelationships([]);
+ assert.deepEqual(v.relationships.nodes,[]);assert.deepEqual(v.relationships.edges,[]);
+ assert.deepEqual(v.issuers.subjectNameSHA256,{});
+});
