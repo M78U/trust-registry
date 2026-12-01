@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "1",
+  "kind": "PUBLIC_CA_DISCOVERY_INVENTORY",
+  "trustStatus": "NOT_ESTABLISHED",
+  "source": {
+    "id": "sheca-public-repository",
+    "catalogURL": "https://www.sheca.com/repository",
+    "policyURL": "https://assets-cdn.sheca.com/documents/UniTrust%20%E8%AF%81%E4%B9%A6%E8%AE%A4%E8%AF%81%E4%B8%9A%E5%8A%A1%E8%A7%84%E5%88%99%20v3.8.2-revised.pdf",
+    "policyVersion": "3.8.2",
+    "policySection": "9.17",
+    "observedOn": "2026-12-01",
+    "basis": "PUBLIC_CATALOG_COMPLETE_COPY_DISTRIBUTION",
+    "identityCheck": "PUBLISHER_SHA1_CORROBORATED_LOCAL_SHA256"
+  },
+  "entries": [
+    {
+      "sha256": "23434a3078adbe51df267504f5655107ed1aa4e555d3df21f479f1b4e4610a08",
+      "publisherSHA1": "e253e0082382f056d54a9358ef2ac650fb2f491b",
+      "label": "SHECA G2",
+      "algorithmHint": "RSA",
+      "purpose": "TIMESTAMP",
+      "origin": "AIA_HTTP",
+      "originURL": "http://ldap2.sheca.com/cag2.cer"
+    },
+    {
+      "sha256": "a07919a6391bcd6e15fb33a41b43a938ef3d19cf54f0198ec29d02364bc5a0ec",
+      "publisherSHA1": "571e0b0b40f7966d1ebb7acfc64e704d319bf4fd",
+      "label": "UCA Root G2",
+      "algorithmHint": "RSA",
+      "purpose": "TIMESTAMP",
+      "origin": "AIA_HTTP",
+      "originURL": "http://ldap2.sheca.com/root/ucag2root.der"
+    },
+    {
+      "sha256": "a799d523843f9bc76b962fe6b0af634b17753a31ea9b28ec4f6862137a65577e",
+      "publisherSHA1": "ae44cfbf549a813b1e74d54c8131941fa4f1fe41",
+      "label": "SHECA Rapid",
+      "algorithmHint": "RSA",
+      "purpose": "DOCUMENT_SIGNATURE",
+      "origin": "EMBEDDED_CA",
+      "originURL": null
+    },
+    {
+      "sha256": "d03f82e2dcfb65f883d9b549bd57989656a127246c1582979ce6bcb1f9aa1181",
+      "publisherSHA1": "4dc54cb18eaed925cb873bc30183e1630c165f74",
+      "label": "SHECA SM2",
+      "algorithmHint": "SM2",
+      "purpose": "DOCUMENT_SEAL",
+      "origin": "AIA_HTTP",
+      "originURL": "http://ldap2.sheca.com/root/shecasm2sub.der"
+    },
+    {
+      "sha256": "d459ac76fb99d2fd5b9a27de9168010c4ddaefa4d2299a1d1688b5d026b32aaf",
+      "publisherSHA1": "9efe5bfce9c4519f016acf1ef883df576f4bc5d7",
+      "label": "UCA Rapid Root",
+      "algorithmHint": "RSA",
+      "purpose": "DOCUMENT_SIGNATURE",
+      "origin": "EMBEDDED_CA",
+      "originURL": null
+    }
+  ]
+}
