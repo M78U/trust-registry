@@ -4,6 +4,7 @@ import {resolve,dirname} from "node:path";
 import {project} from "./projection.mjs";
 import {projectSeedTargets} from "./seed-targets.mjs";
 import {loadDiscoveryInventory} from "./discovery-inventory.mjs";
+import {buildIssuerRelationships} from "./issuer-relationships.mjs";
 const args=process.argv.slice(2);
 if(args.length>1||(args.length===1&&args[0]!=="--legacy-preview"))throw new Error("usage: node scripts/build.mjs [--legacy-preview]");
 const legacy=args[0]==="--legacy-preview";
@@ -13,6 +14,8 @@ const data=project(await load("sheca.json"),await load("satl.json"),await load("
 data.seedTargets=projectSeedTargets(await load("signing-seed-targets.json"));
 const inventory=legacy?{sources:[],objects:[],trustStatus:"NOT_ESTABLISHED",releaseAuthenticated:false}:await loadDiscoveryInventory(resolve(root,"registry/discovery"));
 data.discovery={schemaVersion:"2",kind:"UNAUTHENTICATED_DISCOVERY_PREVIEW",sources:inventory.sources,trustStatus:inventory.trustStatus,releaseAuthenticated:false,certificates:inventory.objects.map(({row})=>({...row,derPath:"/v1/certificates/"+row.sha256+".der",pemPath:"/v1/certificates/"+row.sha256+".pem"}))};
+const derived=buildIssuerRelationships(inventory.objects);
+data.relationships=derived.relationships;
 const dataModule="export const DATA = "+JSON.stringify(data)+";\n";
 if(Buffer.byteLength(dataModule,"utf8")>1024*1024)throw new Error("data module budget exceeded");
 // Do not erase a previous build until all inputs have been validated.
@@ -30,6 +33,10 @@ if(!legacy){
   await writeFile(resolve(caDir,row.sha256+".pem"),pem);
  }
  await writeFile(resolve(caDir,"index.json"),JSON.stringify(data.discovery,null,2)+"\n");
+ const relationshipDir=resolve(dist,"v1/relationships"),issuerDir=resolve(dist,"v1/issuers");
+ await mkdir(relationshipDir,{recursive:true});await mkdir(issuerDir,{recursive:true});
+ await writeFile(resolve(relationshipDir,"index.json"),JSON.stringify(derived.relationships,null,2)+"\n");
+ await writeFile(resolve(issuerDir,"index.json"),JSON.stringify(derived.issuers,null,2)+"\n");
 }
 let count=0,total=0;
 async function checkAssets(dir){
@@ -41,5 +48,5 @@ async function checkAssets(dir){
  }
 }
 await checkAssets(dist);
-if(count!==names.length+3+(legacy?0:2*inventory.objects.length+1)||count>1024||total>64*1024*1024)throw new Error("static output budget or membership");
+if(count!==names.length+3+(legacy?0:2*inventory.objects.length+3)||count>1024||total>64*1024*1024)throw new Error("static output budget or membership");
 console.log("Explorer preview built: "+inventory.objects.length+" public discovery CA originals, "+data.certificates.length+" research rows; no trusted anchors or authenticated release.");
