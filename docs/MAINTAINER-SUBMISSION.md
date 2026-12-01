@@ -1,77 +1,74 @@
-# Maintainer source-claim submission v1
+# Maintainer data submission v1
 
-This is the initial offline contract between autonomous Runner and future
-cloud Registry Management. It exports a locally committed source-review
-batch plus the two exact original SHECA HTTPS observation files. No HTTP
-client/server, authentication, actual upload, certificate bytes, trust
-decision, review signature or publication is included in v1.
+A portable, offline data-first envelope for one already collected source
+observation or certificate acquisition archive. It replaces the unreleased
+review-batch package proposed earlier in PR #112. No Python review task,
+dossier, human approval, registered node or workspace is required.
 
-Use the pair pins and batch pin from pipeline-run (or explicit local enqueue).
-Select the original observation paths under the private workspace. Retain the
-pins outside the exported package. Use a new output path in an existing
-private directory:
+Build the source-only Go maintainer binary:
 
 ```sh
+go build -tags maintainer -mod=readonly -o /tmp/trust-registry-maintainer ./cmd/trust-registry
 umask 077
-python3 -B scripts/trust_maintainer.py --workspace "$HOME/trust-maintainer" \
-  submission-export --previous-sha256 PREVIOUS_PIN --current-sha256 CURRENT_PIN \
-  --batch-sha256 BATCH_PIN --out /private/outbox/submission.json \
-  /private/previous.json /private/current.json
-python3 -B scripts/trust_maintainer.py submission-inspect \
-  --sha256 SUBMISSION_PIN /private/outbox/submission.json
+mkdir -m 700 /private/path/outbox
+/tmp/trust-registry-maintainer sources monitor-submission-export \
+  --kind SOURCE_OBSERVATION --sha256 OBSERVATION_PIN \
+  --out /private/path/outbox/observation.json /private/path/observation.json
+/tmp/trust-registry-maintainer sources monitor-submission-export \
+  --kind CERTIFICATE_ACQUISITION --sha256 ARCHIVE_PIN \
+  --out /private/path/outbox/certificate.json /private/path/uca-global-g2.json
+/tmp/trust-registry-maintainer sources monitor-submission-inspect \
+  --sha256 SUBMISSION_PIN /private/path/outbox/certificate.json
 ```
 
-Export requires exact committed batch replay under the existing workspace
-lock, no replacement of output and no queue mutation. Inspection works
-independently of a workspace. Use the exported exact-file submissionSHA256
-as the integrity pin; it does not authenticate the sender or source. Output
-and originals must be regular private files, not symlinks. Protect the
-directory and original bytes; no transport or permission grant is implied.
+Use actual locally retained SHA-256 digests, not the placeholders. The
+digest is an integrity identifier, not a human approval. Existing monitor
+and acquisition commands produce the exact input artifacts. No extraction
+of a sender-asserted certificate summary instead of originals.
 
-## Wire format
+## Contract
 
-Canonical ASCII JSON as produced by existing Python canonical(): sorted keys,
-compact separators, ensure_ascii=True, no nonfinite numbers, one trailing LF.
-No timestamps or sender-supplied authorization in the outer object.
+Canonical Go JSON in the declared struct field order, compact encoding,
+one trailing LF; standard base64 for artifact bytes.
 
 | Field | Meaning |
 | --- | --- |
 | schemaVersion | "1" |
-| kind | "SOURCE_CLAIM_REVIEW" |
-| sourceId | "sheca-repository" |
-| previous, current | {sha256, bytes, base64}: exact observation file, not its decoded HTML |
-| batch | exact deterministic pending source-claim review batch derived from the pair |
-| batchSHA256 | SHA-256 of canonical batch bytes |
+| kind | "SOURCE_OBSERVATION" or "CERTIFICATE_ACQUISITION" |
+| sourceId | Derived from verified artifact and configured source, never a free claim |
+| artifactSHA256 | Exact input file hash |
+| artifact | Exact existing observation/archive bytes (base64) |
 
-Each original is bounded to 3 MiB and canonical standard base64. The complete
-package is bounded to 12 MiB, the batch must have 1–512 tasks, and both
-observations must be ordered HTTPS_RESPONSE from the same supported source.
-LOCAL_INPUT and empty batches are rejected. Observed HTML is untrusted and
-must never be executed/rendered directly. The package contains original HTML
-and may include source material not authorized for redistribution. Private
-review only; do not upload personal documents, secrets, user data or keys.
+The package hash is the stable submission ID. Maximum envelope size 5 MiB;
+original observation 3 MiB, certificate archive 2 MiB. One artifact per
+package keeps retry and deduplication simple. The CLI reads regular private
+files and creates a new output in an existing private directory, never
+overwriting a previous package. This is a local handoff, not a durable
+cloud ingestion receipt.
 
-Inspection checks the exact external package pin, unique JSON fields,
-strict base64 and lengths, original hashes and parser profile, reconstructs
-all task membership and statuses from originals and requires byte-for-byte
-canonical package equality. A new sender-controlled digest alone cannot
-make altered task statuses valid. No authenticated provenance, independent
-review or trust authorization follows. All results remain NOT_ESTABLISHED,
-releaseAuthorized=false. Identical input produces identical package digest;
-future ingestion can use this content ID for deduplication, but a separate
-authenticated principal and source-scope binding is needed.
+SOURCE_OBSERVATION accepts all current configured monitor IDs and retains
+both HTTPS_RESPONSE and LOCAL_INPUT modes without upgrading the latter.
+The existing Go observation replay validates the exact source definition,
+mode, time, body and digest; neither a local observation nor a claimed
+HTTPS response is independently authenticated by the package.
 
-A future production receiver needs equivalent validation with shared
-cross-language fixtures and bounded request/resource handling. It must
-quarantine before validation, enforce data rights and retention, and commit
-durable verified object/metadata state before acknowledging. This contract
-does not choose a cloud transfer mechanism or assume Python is available
-inside Workers. A 12 MiB inline JSON package is a bounded first reference
-format, not a decision to store all future originals in JSON or D1.
+CERTIFICATE_ACQUISITION uses the existing SHECA archive verifier and exact
+current catalog/endpoint SHA-256 evidence; original DER/PEM, technical
+metadata and provenance are rederived and checked. Legacy-only acquisitions
+are refused. Both network-asserted archives and LOCAL_ORIGINAL retain their
+original provenance and mode. Other CA adapters will extend this kind only
+as actual acquisition formats are implemented.
 
-Next: certificate original/provenance submissions, versioned schema and
-cross-language vectors, bounded acquisition/technical analysis, durable
-outbox/receipts and retention. See [cloud management](CLOUD-REGISTRY-MANAGEMENT.md).
-Four synthetic regression methods cover deterministic exact export/replay,
-wrong/mutated pins and tasks, local-input/no-task refusal, CLI and symlink
-refusal. Native checkout and real-source acceptance still required.
+Inspection reconstructs the entire canonical envelope from its artifact,
+rejects wrong pins, changed source identity, unknown fields, noncanonical
+encoding and inconsistent metadata. Results are CONTENT_VERIFIED_CANDIDATE_ONLY,
+sourceAuthentication=NOT_ESTABLISHED, trustStatus=NOT_ESTABLISHED and
+releaseAuthorized=false. No new trust grant, registry write or publication.
+
+External trust statements will be derived from authenticated upstream
+artifacts using reviewed source-specific rules. No arbitrary TRUST_ASSERTION
+kind or sender-selected trust flags are accepted in v1. Do not publish
+unreviewed raw HTML, private data or material without redistribution rights.
+Transport, durable receipts, actual cloud ingestion and source-based
+publication remain subsequent work. Three tagged synthetic test methods
+cover deterministic replay, tampering and certificate archive replay.
