@@ -37,6 +37,7 @@ type ComparisonMember struct {
 	TBSSHA256 string `json:"tbsSHA256"`
 	Certificate registry.CertificateRecord `json:"certificate"`
 	Analysis CertificateAnalysis `json:"analysis"`
+	PurposeEvidence CAPurposeEvidence `json:"purposeEvidence"`
 	ClaimMatches []ComparisonDigestMatch `json:"claimMatches"`
 }
 
@@ -119,6 +120,7 @@ func CompareCertificateOriginals(inputs []CertificateComparisonInput, claims []s
 			DERSHA1: hex.EncodeToString(legacy[:]), DERSHA256: record.FingerprintSHA256,
 			DERSM3: comparisonSM3(der), SPKISHA256: intakeHash(cert.RawSubjectPublicKeyInfo),
 			TBSSHA256: intakeHash(cert.RawTBSCertificate), Certificate: record, Analysis: analysis,
+			PurposeEvidence: ExtractCAPurposeEvidence(cert.Extensions),
 			ClaimMatches: []ComparisonDigestMatch{},
 		}
 		fields := []struct{name, value string}{
