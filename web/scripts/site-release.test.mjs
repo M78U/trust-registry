@@ -27,3 +27,12 @@ test("Homebrew onboarding describes the released ARM64 source-build scope",()=>{
   assert.ok(section.includes("不包含独立 Maintainer、定时任务或 Webhook 通知"));
   for(const value of ["brew tap m78u/tap","brew install m78u/tap/trust-registry","macOS · Apple Silicon","Go 1.26.11","暂不提供 Bottle 或 Intel 版本","trust-registry init --registry ./local-registry","trust-registry validate --registry ./local-registry","未预置可信 CA、生产信任锚或 TUF 管理工具","https://github.com/M78U/homebrew-tap"])assert.ok(section.includes(value),value);
 });
+
+test("signing-first site keeps research targets distinct from released certificates",()=>{
+ assert.ok(html.includes("开放电子签署认证材料服务"));
+ assert.ok(html.indexOf('id="seed"')<html.indexOf('id="catalog"'));
+ assert.ok(html.includes('id="seed-search"')&&html.includes('id="seed-results"'));
+ assert.ok(html.includes("尚未公开入库")&&html.includes('<strong>0</strong><span>已公开证书原件</span>'));
+ assert.ok(html.includes("https://siglens.m78u.com")&&html.includes('class="research-fold"'));
+ assert.ok(!html.includes('type="file"'));
+});
