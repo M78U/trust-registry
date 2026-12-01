@@ -110,3 +110,21 @@ Different hashes cannot be reconciled by name, key identifiers or algorithm assu
 The [Qi-Anxin commercial cryptography trusted certificate list](https://www.qianxin.com/ctp/certificatelist.html) also names UCA Root SM2 and UniTrust Global Root CA R3, and displays certificate-view controls; no direct binary links or fingerprints were extracted. It is a manual secondary acquisition lead, not document-signing authorization. No raw certificate bytes for either SM root were obtained this turn. Official original retrieval and native Go archive-local replay remain blocked by current container network/DNS and Go 1.23.2, respectively.
 
 The existing pinned SHECA acquisition plan now displays crossSourceFingerprintReview on each of the three selected rows and counts audit-name/different-hash findings separately. Manual download eligibility remains based on the existing pinned source observation and exact fixed link; it is not an identity approval. No automatic fetch or new acceptance path. Three isolated claim-comparison tests passed locally on the exact module and test source; added plan integration assertions require full-checkout validation. No new dependency, release, Homebrew or deployment change.
+
+
+## Original identity comparison follow-up — 2026-12-01
+
+Rechecked the [SHECA repository](https://www.sheca.com/repository) indexed HTML: the two SM root SHA-1 claims still match the existing selected baseline, and the Certum-issued G2 listing has published SHA-1 b60541e1ebb10d5154477bbb6c4f6269902b1f57, listed expiry 2025-02-21, with the observed link https://www.sheca.com/repository/certs/7411875de6f849859ff453a10f73fe3e. This is a historical research lead, not a current trust anchor. Following that link and the R3 link returned cache misses; a direct CLI request to the SM2 endpoint failed DNS. No new original bytes obtained.
+
+The [Huawei 2025-07-16 root list](https://www.huawei.com/en/root-certification-program/root-store/huawei-trusted-sm-root-certificate-20250716) labels its values SHA-256, and the [2025-12-30 list](https://www.huawei.com/br/root-certification-program/huawei-trusted-sm-root-certificate-20251230) repeats both existing SM-root values. The [2024–2025 WebTrust materials](https://www.cpacanada.ca/api/getPDFWebTrust?attachmentId=08330740-61ae-46bb-9343-b6f4e76ca394) text reports the prior R3 audit value and provides an SM2 key identifier, but repeated text representations of the UCA Root SM2 row disagree in the middle of the purported thumbprint (including B0 versus 0C transcription). Screenshot retrieval failed. Treat that text as a lead only and retain prior claims as unconfirmed, not independent corroboration or a pin amendment. The older [English CP v1.4.5](https://assets-cdn.sheca.com/documents/unitrust-certificate-policy-en-v1.4.5.pdf) retrieved text describes separate SSL and identity-related subordinate CAs under UCA Root SM2; screenshot retrieval failed. It is not a certificate-specific present-day authorization. No policy mapping created from that text.
+
+For the previously observed local UCA Global G2 Root, independently reran OpenSSL 3.5.5 against the installed Debian PEM and its decoded DER:
+
+| Hash domain | Observed value |
+| --- | --- |
+| DER SHA-256 | 9bea11c976fe014764c1be56a6f914b5a560317abd9988393382e5161aa0493c |
+| DER SM3 | ac39b9c145a58edac564f4821e81cd79d50ffd8cbfc06df39e2562e240460148 |
+| Original PEM SHA-256 | de2e7b1bc7a2aed4e5866d3655d1041206c27caf376ee81bfc4012e8225e0e7c |
+| Original PEM SM3 | 163d9322c6559ac924617b917a9a6bc36d69b15a6d17ae60c7d732f5ba1d3cdf |
+
+These are distinct hash domains for the same local certificate representation, not a finding that explains either unresolved SM2 discrepancy. The new source-built offline comparison command distinguishes these domains and exact SPKI/TBS/DER encodings without accepting new acquisition hashes. See [original comparison](../ACQUISITION-ARCHIVE.md#compare-separately-pinned-certificate-originals). No raw certificates committed, new data authorization, or production release. Native tagged Go acceptance and original SM2 acquisition still pending.

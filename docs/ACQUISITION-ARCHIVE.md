@@ -99,3 +99,23 @@ trust-registry sources archive-local --archive "$work/private-acquisitions" \
 ```
 
 Retain the reviewed archive pin independently before inspection/import. The archive's source file hash represents the derived DER; the separate extraction receipt binds it to the original bundle hash. Do not label the bundle-derived candidate as an authenticated official CA download. The registry catalog URL is existing context, not the observed bundle origin. The source-identity and redistribution evidence tasks remain pending. See the actual local G2 observation in [SHECA research](research/SHECA.md#first-local-certificate-byte-observation--2026-12-01). Source-only helper tested locally in isolation on Python 3.13: three unit tests passed, actual Debian PEM and certifi bundle produced identical DER. Full Go 1.26 checkout, archive-local acceptance and remaining SM certificates pending.
+
+
+## Compare separately pinned certificate originals
+
+For conflicting published claims, use the source-built maintainer CLI (not the Homebrew consumer) to inspect one to four local CA files before any archive import. This is a diagnostic, not an alternative acquisition acceptance route. The existing SHA-256 and SHA-1 archive requirements remain unchanged.
+
+```sh
+umask 077
+go build -tags maintainer -mod=readonly -o /private/path/trust-registry-maintainer ./cmd/trust-registry
+# Independently review and retain the exact source file SHA-256 pins first.
+# All --sha256 flags are in positional file order, before the paths.
+/private/path/trust-registry-maintainer sources monitor-compare-certificates \
+  --sha256 ORIGINAL_PIN_1 --sha256 ORIGINAL_PIN_2 \
+  --claim PUBLISHED_64_HEX_1 --claim PUBLISHED_64_HEX_2 \
+  /private/path/first.cer /private/path/second.cer > private-comparison.json
+```
+
+One file is also accepted. At most eight distinct lowercase 64-hex claim values; a claim is not a pin for another input. The command reads explicit regular non-symlink files, max 1 MiB each, and checks all original file pins before parsing any certificate. It uses existing strict single-certificate DER/PEM parsing and CA classification, existing certificate analysis and gmsm SM3. No writes, network, filesystem scan or inventory operation within the command. Report includes SHA-256 and SM3 of exact input and decoded DER, legacy SHA-1 of DER, SHA-256 of exact encoded SPKI and TBSCertificate, subject/issuer/serial/SKI/AKI/validity and technical CA diagnostics. Each supplied claim gets a list of matching hash fields, possibly empty or multiple. Do not relabel a published SHA-256 claim as SM3 based on a single diagnostic match. Pairwise comparisons use exact original, DER, SPKI, TBS, subject and issuer encodings, and parsed serial equality; SPKI equality is not an authority or trust decision. Unequal SPKI encoding alone does not prove different underlying key material. No inferred cross-signature, issuer path, purpose or rights. Explicit input digests establish local integrity, not source authenticity. Reports may contain certificate subject data; retain privately.
+
+Tagged build and regression tests require Go 1.26. Three test methods cover DER/PEM representations, same-subject/same-SPKI variants, wrong pins/non-CA refusal and the SM3 known vector. They have not been executed here (local Go 1.23.2). The new command and implementation are excluded from default CLI builds by build tags; no Homebrew formula or dependency change.
