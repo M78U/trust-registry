@@ -21,31 +21,49 @@ function row(r){
 }
 const seedPurpose={DOCUMENT_SEAL:"电子印章",DOCUMENT_SIGNATURE:"文件签署",TIMESTAMP:"时间戳"};
 const seedObservation={PUBLIC_TECHNICAL_SAMPLE:"公开技术样本",AIA_HTTP:"HTTP AIA 取得",EMBEDDED_PUBLIC_CA_CANDIDATE:"签署容器内嵌 CA"};
+function downloadLink(label,path){const a=el("a",label,"seed-download");a.href=path;a.download="";return a}
 function renderSeeds(){
- const q=$("seed-search").value.trim().toLowerCase(),rows=DATA.seedTargets;
- const hits=rows.filter(r=>!q||[r.label,r.algorithm,r.sha256,r.id].some(v=>v.toLowerCase().includes(q)));
- $("seed-count").textContent=hits.length+" / "+rows.length+" 张待入库 CA · 非信任锚";
+ const q=$("seed-search").value.trim().toLowerCase(),published=DATA.discovery.certificates;
+ const found=new Set(published.map(r=>r.sha256));
+ const pending=DATA.seedTargets.filter(r=>!found.has(r.sha256));
+ const rows=[...published.map(r=>({...r,available:true})),...pending.map(r=>({...r,available:false}))];
+ const hits=rows.filter(r=>!q||[r.label,r.algorithmHint||r.algorithm,r.sha256,r.subject||"",r.issuer||"",r.publisherSHA1||""].some(v=>v.toLowerCase().includes(q)));
+ $("seed-count").textContent=hits.length+" / "+rows.length+" 条 · "+published.length+" 张可获取 CA · "+pending.length+" 个待补充目标";
  const groups=[];
  for(const purpose of Object.keys(seedPurpose)){
-  const members=hits.filter(r=>r.purpose===purpose);
+  const members=hits.filter(r=>r.purpose===purpose).sort((a,b)=>Number(b.selfIssued??(b.role==="ROOT"))-Number(a.selfIssued??(a.role==="ROOT"))||a.label.localeCompare(b.label));
   if(!members.length)continue;
   const card=el("article",undefined,"seed-family");
-  card.append(el("h3",seedPurpose[purpose]),el("p","研究目标 · 再分发待确认","note"));
+  const missing=members.filter(r=>!r.available).length;
+  card.append(el("h3",seedPurpose[purpose]),el("p",missing?"含待补充目标 · 候选材料":"公开候选材料 · 未建立信任","note"));
   for(const r of members){
    const detail=el("details"),summary=el("summary"),name=el("div",r.label,"row-name");
-   name.append(el("small",r.algorithm+" · "+labels[r.role]));
+   name.append(el("small",(r.algorithmHint||r.algorithm)+" · "+(r.available?(r.selfIssued?"自颁发 CA 候选":"CA 候选"):"待入库")+" · "+(r.available?"原件可获取":"仅研究目标")));
    summary.append(name);detail.append(summary);
    const dl=el("dl",undefined,"seed-fields");
    field(dl,"SHA-256",el("code",r.sha256));
-   field(dl,"原件来源",seedObservation[r.observation]);
-   if(r.parentId)field(dl,"实验候选上级",rows.find(x=>x.id===r.parentId).label);
-   field(dl,"公开入库","待确认来源及再分发条件");
-   field(dl,"信任状态","NOT_ESTABLISHED");detail.append(dl);card.append(detail);
+   if(r.available){
+    field(dl,"Subject",r.subject);field(dl,"Issuer",r.issuer);
+    field(dl,"CA 序列号",el("code",r.serialNumber));
+    field(dl,"有效期 (UTC)",r.notBefore+" — "+r.notAfter);
+    field(dl,"官方目录 SHA-1",el("code",r.publisherSHA1));
+    field(dl,"原件来源",r.origin==="AIA_HTTP"?"用户报告 HTTP 来源："+r.originURL:"签署容器中提取的公共 CA");
+    field(dl,"来源证据",link("SHECA 官方目录",DATA.discovery.source.catalogURL));
+    field(dl,"再分发依据",link("CPS v3.8.2 §9.17",DATA.discovery.source.policyURL));
+    field(dl,"身份核对","本地 SHA-256 与官方目录 SHA-1；直接官方 DER 比对待完成");
+    field(dl,"信任状态","NOT_ESTABLISHED");detail.append(dl);
+    const links=el("div",undefined,"seed-downloads");
+    links.append(downloadLink("DER 原件",r.derPath),downloadLink("PEM",r.pemPath));detail.append(links);
+   }else{
+    field(dl,"原件来源",seedObservation[r.observation]);field(dl,"公开入库","待确认精确来源及再分发条件");
+    field(dl,"信任状态","NOT_ESTABLISHED");detail.append(dl);
+   }
+   card.append(detail);
   }
   groups.push(card);
  }
  $("seed-results").replaceChildren(...groups);
- if(!groups.length)$("seed-results").append(el("p","未找到匹配的首批研究目标。","note"));
+ if(!groups.length)$("seed-results").append(el("p","未找到匹配的证书或研究目标。","note"));
 }
 function render(){
  const rows=searchRows(DATA,$("search").value,$("role").value,$("track").value,$("status").value,$("authority").value);
@@ -59,8 +77,11 @@ function openCA(id){
 }
 try{
  if(DATA.schemaVersion!=="1"||DATA.kind!=="PUBLIC_RESEARCH_CATALOG_PREVIEW"||DATA.trustStatus!=="NOT_ESTABLISHED"||DATA.releaseAuthenticated!==false)throw new Error("unexpected data profile");
- if(!Array.isArray(DATA.seedTargets))throw new Error("missing seed target projection");
- $("count-seed").textContent=DATA.seedTargets.length;
+ if(!Array.isArray(DATA.seedTargets)||DATA.discovery?.kind!=="UNAUTHENTICATED_DISCOVERY_PREVIEW"||DATA.discovery.trustStatus!=="NOT_ESTABLISHED"||DATA.discovery.releaseAuthenticated!==false||!Array.isArray(DATA.discovery.certificates))throw new Error("unexpected discovery projection");
+ const present=new Set(DATA.discovery.certificates.map(r=>r.sha256));
+ $("count-seed").textContent=DATA.seedTargets.filter(r=>!present.has(r.sha256)).length;
+ $("count-inventory").textContent=present.size;
+ if(DATA.discovery.source)$("inventory-index").hidden=false;
  $("seed-search").addEventListener("input",renderSeeds);renderSeeds();
  $("count-ca").textContent=DATA.certificates.length;$("count-hash").textContent=DATA.certificates.filter(r=>r.sha256Lead).length;$("count-satl").textContent=DATA.program.length;
  for(const id of ["search","authority","role","track","status"])$(id).addEventListener(id==="search"?"input":"change",render);
