@@ -186,54 +186,40 @@ Master: #1. International research (AATL, EU trusted lists) follows China source
 - v0.2 first CA batch review readiness: source-only tagged diagnostic preserves all three initial exact-fingerprint SHECA targets even with empty inventory, groups exact snapshot CA review tasks, checks pinned original provenance, graph evidence, optional purpose manifests and one explicit seal sample with a shared bounded private artifact cache. No automatic approval, release or production trust; actual acquisition and human review remain open. See [first batch readiness](FIRST-CA-BATCH-READINESS.md).
 
 
-## Phase 4 — standalone maintainer automation and human authorization
+## Revised development roadmap — source-driven registry
 
-The owner clarified that automatic maintenance nodes are autonomous local
-background jobs, not inbound services and not remotely scheduled workers.
-The execution plane uses the existing local scheduler, private workspace,
-bounded jobs and resumable checkpoints. No mandatory cloud coordinator,
-node registration, heartbeat, task leasing, remote execution API, inbound
-listener, tunnel, or central synchronization service. Optional outbound
-notifications do not control execution. Multiple independently operated
-research environments, if needed, can exchange explicitly reviewed
-evidence artifacts; do not assume a distributed worker pool.
+The latest [product requirements](PRODUCT-REQUIREMENTS.md) supersede the
+review-task-driven Phase 4 roadmap and previous future platform proposals.
+Historical implementation notes above describe existing code, not mandatory
+requirements for the new automatic source-based mode.
 
-- Stage 19: local incremental SHECA HTTPS observation-to-review pipeline:
-  explicit first-observation pin, exact processed-prefix checkpoint, bounded
-  adjacent pair processing, deterministic batch commit then advisory index
-  refresh then cursor advance, resumable replay and explicit scheduler opt-in.
-  See [source monitoring](SOURCE-MONITOR.md#stage-19-bounded-incremental-review-pipeline-phase-41).
-- Next: local bounded acquisition planning and execution for exact independently
-  pinned certificate leads; preserve ambiguous/unpinned leads as research tasks.
-  Connect original acquisition, technical analysis and candidate changes without
-  automatic trust grants; review storage capacity and recovery before expanding
-  to other adapters.
-- Human maintenance interface: reuse existing deployment identity/access
-  capabilities where appropriate (for example Cloudflare Access for a future
-  protected human console). Keep role/scope enforcement in the application and
-  formal evidence review/release signatures independent. No custom login/IdP
-  service or new mandatory infrastructure. Machine authentication is needed
-  only for a future explicitly protected outbound submission interface.
-- Reuse existing independent pinned review keys, threshold approvals and TUF
-  role separation; evaluate rotation/revocation and identity binding without
-  replacing the current release gate or treating access login as trust approval.
+| Phase | Delivery | Status |
+| --- | --- | --- |
+| 1 | CA registry, X.509/SM2, fingerprints, provenance, issuer graph | Existing foundation |
+| 2 | Source registry, verification/rights rules, TrustAssertion and scoped TrustProfile | Next P0 |
+| 3 | Real CA acquisition, verified external trust program, source-specific adapters | P0 in parallel |
+| 4 | Autonomous data-first Runner, incremental changes, outbox, retries, receipts, retention | Partial foundation |
+| 5 | Minimal cloud intake, deterministic snapshots and authenticated automatic publication | Planned |
+| 6 | Explorer, offline SDK/CLI, SigLens and distribution acceptance | Partial foundation |
+| 7 | Exception-oriented management UI and further source coverage | Defer until MVP |
 
-Real CA acquisition, source/rights/purpose review and current-revision locked
-acceptance remain separate P0 gates. Do not introduce automatic publication.
+Stage 19 (#111) implemented the standalone incremental SHECA observation
+pipeline. Retain its local research queue as optional tooling; do not require
+it for routine data submissions. Stage 20 (#112) replaces the unreleased
+review-task transport with [source observation and certificate acquisition
+submission](MAINTAINER-SUBMISSION.md), using existing exact Go validation.
+No arbitrary trust grants, network transport or production release.
 
+Next implement source definitions and external trust assertions before
+expanding cloud management. Obtain real CA originals in parallel; resolve
+fingerprint conflicts and source/redistribution rules. Prefer one verified
+machine-readable trust source and actual SigLens consumption over more
+workflow features.
 
-## Phase 4 revised — cloud review and release, standalone Runner
-
-The owner selected cloud-based human review and release management while
-retaining autonomous local Runner execution. This supersedes any implication
-of a mandatory local human review station or cloud coordinator. Keep one
-source repository with isolated deployment units; see the detailed
-[architecture and implementation sequence](CLOUD-REGISTRY-MANAGEMENT.md).
-Stage 20 adds the first offline [submission package contract](MAINTAINER-SUBMISSION.md)
-for exact locally committed source claim batches and two original observations.
-No transport, cloud receiver or certificate submission yet. Continue automatic
-pinned acquisition/technical analysis, certificate/provenance contracts,
-outbox/receipt recovery, then protected cloud ingestion and review.
-Independent signing and authenticated static distribution remain existing
-release gates; no new per-certificate signing or IAM. Real CA data work and
-current locked acceptance remain P0 and parallel.
+Keep one repo with separate deployment boundaries; see
+[lightweight cloud management](CLOUD-REGISTRY-MANAGEMENT.md).
+No cloud coordinator, custom IAM, review center or mandatory per-cert
+approval. Existing reviewed publication/TUF strict mode remains active and
+cannot be silently weakened. Design, authorize and test explicit new
+source-rule publication mode and consumer migration before automated
+production distribution. No automatic trust by certificate discovery.
