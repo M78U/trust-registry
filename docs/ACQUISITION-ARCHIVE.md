@@ -71,3 +71,31 @@ trust-registry sources archive-local --archive private-acquisitions \
 Use an explicit observation time, not the certificate issuance time. No URL is fetched or inferred. Exact SHA-1 catalog cross-check and independent published SHA-256 are both required; no legacy-only mode. New local original archive schema 2 explicitly records observationMode=LOCAL_ORIGINAL and acquisitionStatus=ARCHIVED_LOCAL_ORIGINAL_OBSERVATION. The provenance URL is the SHECA official catalog context, not the fixed binary download endpoint or proof of where the file was obtained. Retain the actual receipt/source evidence independently for human review. FetchOperations=0. The original bytes are retained exactly, and the receipt is not independently pinned until reviewed by the operator.
 
 The existing archive-inspect, archive-original, archive-import, archive-import-batch, acquisition-coverage --technical and review workspace accept the independently retained archive digest and replay the same local observation semantics. Exact provenance uses the catalog URL and original digest/time; the preexisting download-URL assertion counter remains separate and may be zero for a matched local archive. A local record cannot be silently reused as a successful online fetch; use a different directory for a fresh online observation. Byte-identical local archival retry reuses the prior record; changed bytes, time or mode fail rather than overwrite. Existing schema 1 downloads retain exact canonical encoding and provenance. No new network or Cloudflare calls, trust authorization or automatic rights approval. Local-input bytes must not be published without review.
+
+
+## Pinned local PEM bundle member (derived original)
+
+An additional offline source-only helper, scripts/extract_pinned_ca.py, selects exactly one certificate by explicit independent SHA-256 and published SHA-1, from an explicitly pinned local PEM bundle. Bounds: regular non-symlink file, 16 MiB bundle, 2048 members, 1 MiB per decoded member; canonical base64, blank lines and comments outside CERTIFICATE blocks only. Reject malformed blocks, duplicate matches, missing matches, wrong pins, and existing destination. Output is exact decoded DER, not the original PEM container or an official CA download. Retain the complete original bundle, extraction receipt and observed source context privately; do not treat the locally computed bundle digest as independent proof of origin. The helper checks framing and bytes, not ASN.1, CA status or signatures; existing archive-local performs technical validation. No trust-store flags are imported. No network, dependency, scheduler, new archive schema or public package installation.
+
+For the first G2 research candidate, prepare a private workspace and a copy of an independently obtained local PEM bundle. The following example requires explicitly replacing BUNDLE_PATH and REVIEWED_BUNDLE_PIN. Work outside Git:
+
+```sh
+umask 077
+work="$(mktemp -d "$HOME/trust-g2.XXXXXXXX")"
+mkdir -m 700 "$work/private-acquisitions"
+python3 -B scripts/extract_pinned_ca.py \
+  --bundle-sha256 REVIEWED_BUNDLE_PIN \
+  --certificate-sha256 9bea11c976fe014764c1be56a6f914b5a560317abd9988393382e5161aa0493c \
+  --published-sha1 28f97816197aff182518aa44fec1a0ce5cb64c8a \
+  --out "$work/uca-global-g2.der" BUNDLE_PATH > "$work/extraction.json"
+```
+
+Only after successful extraction and source review, run archive-local on the DER with the actual local observation time (not the issuance time), using the existing released consumer CLI and private archive:
+
+```sh
+trust-registry sources archive-local --archive "$work/private-acquisitions" \
+  --id uca-global-g2 --recorded-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  "$work/uca-global-g2.der" > "$work/archive-receipt.json"
+```
+
+Retain the reviewed archive pin independently before inspection/import. The archive's source file hash represents the derived DER; the separate extraction receipt binds it to the original bundle hash. Do not label the bundle-derived candidate as an authenticated official CA download. The registry catalog URL is existing context, not the observed bundle origin. The source-identity and redistribution evidence tasks remain pending. See the actual local G2 observation in [SHECA research](research/SHECA.md#first-local-certificate-byte-observation--2026-12-01). Source-only helper tested locally in isolation on Python 3.13: three unit tests passed, actual Debian PEM and certifi bundle produced identical DER. Full Go 1.26 checkout, archive-local acceptance and remaining SM certificates pending.

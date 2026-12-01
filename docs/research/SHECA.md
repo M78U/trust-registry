@@ -70,3 +70,26 @@ python3 -B scripts/sheca_source_acquisition_plan.py \
 ```
 
 If the plan returns MANUAL_ACQUISITION_LEAD, independently review the route and download the original manually, then use the existing archive-local workflow in [ACQUISITION-ARCHIVE](../ACQUISITION-ARCHIVE.md#local-original-fallback-no-automatic-network-receipt). The archive verifies the existing external SHA-256 and published SHA-1; no weakening of pins. Retain source receipt/context separately. The plan does not accept live parser compatibility, actual certificate identity, freshness, redistribution or purpose. Synthetic regression tests use the real committed baseline and fake HTML, not a live DOM. Real acquisition remains outstanding. No new dependency, cloud binding or network request from the script.
+
+
+## First local certificate byte observation — 2026-12-01
+
+Official CER retrieval remains unavailable in this implementation environment (DNS failed; public web retrieval does not expose binary bytes). A separate offline route yielded actual UCA Global G2 Root DER from the installed Debian ca-certificates 20250419 single-file PEM and certifi 2026.05.20 bundle. These two locally installed copies may share the same upstream NSS source; they are NOT independent source identity approvals.
+
+| Item | Observed local result |
+| --- | --- |
+| DER bytes | 1354 |
+| SHA-256 | 9bea11c976fe014764c1be56a6f914b5a560317abd9988393382e5161aa0493c |
+| SHA-1 | 28f97816197aff182518aa44fec1a0ce5cb64c8a |
+| Subject and issuer | C=CN, O=UniTrust, CN=UCA Global G2 Root |
+| Serial | 5DDFB1DA5AA3ED5DBE5A6520650390EF |
+| Validity (UTC) | 2016-03-11 00:00:00 — 2040-12-31 00:00:00 |
+| Key and signature | RSA 4096, sha256WithRSAEncryption |
+| Basic constraints | Critical CA:TRUE |
+| Key usage | Critical certificate sign, CRL sign |
+| SKI | 81c48cccf5e430ffa50c085f8c1567217401dfdf |
+| Self-signature check | OpenSSL verify -check_ss_sig with only the selected certificate explicitly trusted for this diagnostic: OK |
+
+Single PEM bytes 1891, SHA-256 de2e7b1bc7a2aed4e5866d3655d1041206c27caf376ee81bfc4012e8225e0e7c. Certifi bundle bytes 236095, SHA-256 7cef540c6af3bf0a3c7d0070bd3fd7aae34f8aa805b408d1c27a01c8aeb305df, selected member 57 of 119. The new helper produced byte-identical DER from both. The DER double-fingerprint matches the existing catalog and Mozilla fingerprint lead. Observed technical results are local diagnostics, not a signed receipt, official CA original acquisition, source independence, path/purpose authorization or redistribution clearance. No CA bytes or local bundles committed; no candidate inventory import yet. UCA Root SM2 and UniTrust Global Root CA R3 did not match in the inspected local bundles. No claim they are unavailable elsewhere.
+
+Policy research update: the official repository indexed Chinese UniTrust CP v1.6 and CPS v3.8.2 PDFs. Text retrieval succeeded but page screenshots failed with cache misses, and the electronic-government CPS v2.1 file retrieval also failed. CPS section 1.4.1 addresses subscriber certificate applications, including electronic signatures; CP section 7.1.6 refers to the policy identifiers in its appendix. These statements cannot assign document-signing authority to the observed G2 root. In particular, Mozilla's TLS-only transition record (https://bugzilla.mozilla.org/show_bug.cgi?id=2088275) is a distinct scope claim. Obtain and review complete authoritative documents, exact policy identifiers and certificate-specific relationships before proposing any scoped decision. Source links: https://www.sheca.com/repository and its Chinese CP/CPS links; no PDF bytes, quotations or automatic policy mapping committed.
