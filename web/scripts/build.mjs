@@ -3,19 +3,43 @@ import {fileURLToPath} from "node:url";
 import {resolve,dirname} from "node:path";
 import {project} from "./projection.mjs";
 import {projectSeedTargets} from "./seed-targets.mjs";
+import {loadDiscoveryInventory} from "./discovery-inventory.mjs";
+const args=process.argv.slice(2);
+if(args.length>1||(args.length===1&&args[0]!=="--legacy-preview"))throw new Error("usage: node scripts/build.mjs [--legacy-preview]");
+const legacy=args[0]==="--legacy-preview";
 const here=dirname(fileURLToPath(import.meta.url)),web=resolve(here,".."),root=resolve(web,".."),dist=resolve(web,"dist");
 const load=async name=>JSON.parse(await readFile(resolve(root,"pkg/sources",name),"utf8"));
 const data=project(await load("sheca.json"),await load("satl.json"),await load("sheca-endpoints.json"),await load("multi-ca.json"));
 data.seedTargets=projectSeedTargets(await load("signing-seed-targets.json"));
+const inventory=legacy?{source:null,objects:[],trustStatus:"NOT_ESTABLISHED",releaseAuthenticated:false}:await loadDiscoveryInventory(resolve(root,"registry/discovery"));
+data.discovery={schemaVersion:"1",kind:"UNAUTHENTICATED_DISCOVERY_PREVIEW",source:inventory.source,trustStatus:inventory.trustStatus,releaseAuthenticated:false,certificates:inventory.objects.map(({row})=>({...row,derPath:"/v1/certificates/"+row.sha256+".der",pemPath:"/v1/certificates/"+row.sha256+".pem"}))};
+const dataModule="export const DATA = "+JSON.stringify(data)+";\n";
+if(Buffer.byteLength(dataModule,"utf8")>1024*1024)throw new Error("data module budget exceeded");
+// Do not erase a previous build until all inputs have been validated.
 await rm(dist,{recursive:true,force:true});await mkdir(dist);
 const names=["index.html","style.css","app.js","graph.js","_headers","robots.txt","icon.svg","404.html"];
 for(const name of names)await copyFile(resolve(web,"src",name),resolve(dist,name));
 await copyFile(resolve(here,"projection.mjs"),resolve(dist,"projection.js"));
 await copyFile(resolve(here,"graph-model.mjs"),resolve(dist,"graph-model.js"));
-const dataModule="export const DATA = "+JSON.stringify(data)+";\n";
-if(Buffer.byteLength(dataModule,"utf8")>256*1024)throw new Error("research data module budget exceeded");
 await writeFile(resolve(dist,"data.js"),dataModule);
-const output=await readdir(dist);
-if(output.length!==names.length+3)throw new Error("unexpected static output");
-for(const name of output){const s=await stat(resolve(dist,name));if(!s.isFile()||s.size>25*1024*1024)throw new Error("static asset size/type limit");}
-console.log("Explorer preview built: "+data.seedTargets.length+" signing CA targets, "+data.certificates.length+" multi-CA research rows, "+data.program.length+" SATL name leads; no certificates or trusted anchors published.");
+if(!legacy){
+ const caDir=resolve(dist,"v1/certificates");
+ await mkdir(caDir,{recursive:true});
+ for(const {row,raw,pem} of inventory.objects){
+  await writeFile(resolve(caDir,row.sha256+".der"),raw);
+  await writeFile(resolve(caDir,row.sha256+".pem"),pem);
+ }
+ await writeFile(resolve(caDir,"index.json"),JSON.stringify(data.discovery,null,2)+"\n");
+}
+let count=0,total=0;
+async function checkAssets(dir){
+ for(const name of await readdir(dir)){
+  const path=resolve(dir,name),s=await stat(path);
+  if(s.isDirectory()){await checkAssets(path);continue}
+  if(!s.isFile()||s.size>25*1024*1024)throw new Error("static asset size/type limit");
+  count++;total+=s.size;
+ }
+}
+await checkAssets(dist);
+if(count!==names.length+3+(legacy?0:2*inventory.objects.length+1)||count>1024||total>64*1024*1024)throw new Error("static output budget or membership");
+console.log("Explorer preview built: "+inventory.objects.length+" public discovery CA originals, "+data.certificates.length+" research rows; no trusted anchors or authenticated release.");
